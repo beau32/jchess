@@ -1,5 +1,6 @@
 package com.bopersonal;
 
+import java.net.Socket;
 import java.util.InputMismatchException;
 import java.util.Scanner;
 
@@ -7,7 +8,7 @@ public class App {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         System.out.println("Welcome to the Chess Game!");
-        System.out.println("Select opponent: 1. Human 2. AI 3. Neural Network AI");
+        System.out.println("Select opponent: 1. Human 2. AI 3. Neural Network AI 4. Host Network Game 5. Join Network Game");
         int opponent = 0;
         while (true) {
             try {
@@ -55,6 +56,45 @@ public class App {
             game.startGame();
         } else {
             System.out.println("Invalid selection. Please restart the game.");
+        }
+
+        // Network options
+        if (opponent == 4) {
+            // Host a network game
+            try {
+                scanner.nextLine(); // consume newline
+                System.out.print("Enter your name: ");
+                String name = scanner.nextLine();
+                System.out.print("Enter port to host on (default 5000): ");
+                String portStr = scanner.nextLine().trim();
+                int port = portStr.isEmpty() ? 5000 : Integer.parseInt(portStr);
+
+                NetworkServer server = new NetworkServer(port);
+                Socket clientSock = server.accept();
+                NetworkedChessGame netGame = new NetworkedChessGame(clientSock, true, name);
+                netGame.start();
+                server.close();
+            } catch (Exception e) {
+                System.out.println("Network error: " + e.getMessage());
+            }
+        } else if (opponent == 5) {
+            // Join a network game
+            try {
+                scanner.nextLine(); // consume newline
+                System.out.print("Enter your name: ");
+                String name = scanner.nextLine();
+                System.out.print("Enter host address: ");
+                String host = scanner.nextLine();
+                System.out.print("Enter port (default 5000): ");
+                String portStr = scanner.nextLine().trim();
+                int port = portStr.isEmpty() ? 5000 : Integer.parseInt(portStr);
+
+                Socket sock = NetworkClient.connect(host, port);
+                NetworkedChessGame netGame = new NetworkedChessGame(sock, false, name);
+                netGame.start();
+            } catch (Exception e) {
+                System.out.println("Network error: " + e.getMessage());
+            }
         }
 
         scanner.close();
