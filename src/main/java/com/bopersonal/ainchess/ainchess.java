@@ -14,7 +14,7 @@ import com.bopersonal.NetworkedChessGame;
 import com.bopersonal.NeuralNetworkAI;
 import com.bopersonal.Player;
 
-public class App {
+public class ainchess {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         System.out.println("Welcome to the Chess Game!");
