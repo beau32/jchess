@@ -42,23 +42,70 @@ public class Board {
     }
 
     public void displayBoard() {
-        System.out.println("\n     a   b   c   d   e   f   g   h");
-        System.out.println("   +---+---+---+---+---+---+---+---+");
+        displayColoredBoard();
+    }
+
+    /**
+     * Display the board with colors (light and dark squares, colored pieces).
+     */
+    private void displayColoredBoard() {
+        // ANSI Color codes
+        final String RESET = "\u001B[0m";
+        final String WHITE_TEXT = "\u001B[37m";      // White text
+        final String BLACK_TEXT = "\u001B[30m";      // Black text
+        final String LIGHT_BG = "\u001B[47m";        // Light gray background
+        final String DARK_BG = "\u001B[100m";        // Dark gray background
+
+        System.out.println("\n      a       b         c       d        e       f         g         h");
+        System.out.println("   +--------+--------+--------+--------+--------+--------+--------+--------+");
+        
         for (int row = 7; row >= 0; row--) {
             System.out.print(" " + row + " |");
             for (int col = 0; col < 8; col++) {
-                if (board[row][col] != null) {
-                    String piece = board[row][col].getType().substring(0, 1);
-                    String color = board[row][col].getColor().equals("White") ? "W" : "B";
-                    System.out.print(color + piece + " |");
+                boolean isLight = (row + col) % 2 == 0;
+                String background = isLight ? LIGHT_BG : DARK_BG;
+                
+                Piece piece = board[row][col];
+                String cellContent;
+                String textColor;
+
+                if (piece != null) {
+                    String pieceSymbol = getPieceSymbol(piece.getType());
+                    if (piece.getColor().equals("White")) {
+                        textColor = WHITE_TEXT;
+                        cellContent = "   W" + pieceSymbol + "   ";
+                    } else {
+                        textColor = BLACK_TEXT;
+                        cellContent = "   B" + pieceSymbol + "   ";
+                    }
                 } else {
-                    System.out.print("   |");
+                    textColor = RESET;
+                    cellContent = "        ";
                 }
+
+                // Print colored cell with 10-character width
+                System.out.print(background + textColor + cellContent + RESET + "|");
             }
             System.out.println();
-            System.out.println("   +---+---+---+---+---+---+---+---+");
+            System.out.println("   +--------+--------+--------+--------+--------+--------+--------+--------+");
+        
         }
         System.out.println();
+    }
+
+    /**
+     * Get the symbol for a piece type.
+     */
+    private String getPieceSymbol(String type) {
+        switch (type.toLowerCase()) {
+            case "pawn": return "P";
+            case "knight": return "N";
+            case "bishop": return "B";
+            case "rook": return "R";
+            case "queen": return "Q";
+            case "king": return "K";
+            default: return "?";
+        }
     }
 
     public boolean movePiece(int fromRow, int fromCol, int toRow, int toCol, String playerColor) {
