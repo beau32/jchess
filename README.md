@@ -14,6 +14,11 @@ A feature-rich chess game with multiple AI opponents, network play, and both CLI
   - Command-Line Interface (CLI) - Text-based with colored board
   - Graphical User Interface (GUI) - Visual board with Unicode chess pieces
 
+- **Chess Rules:**
+  - Check detection - alerts when a king is under attack
+  - Automatic game ending when king is captured (checkmate)
+  - Move validation for all piece types
+
 - **AI Opponents:**
   - Standard heuristic AI with strategic move selection
   - Neural network AI with learning capabilities
@@ -127,6 +132,25 @@ During network multiplayer games, you can chat with your opponent:
 - Click destination square to move
 - Use "Show History" button to view all moves
 - Use "Quit" button to exit
+
+## Game Rules
+
+### Check and Checkmate
+- **Check:** When a king is under attack, the game alerts the player with "CHECK!"
+  - In CLI mode: Alert message displayed in terminal
+  - In GUI mode: Alert dialog appears
+  - In network games: Alert sent to both players
+  
+- **Checkmate:** The game automatically ends when a king is captured
+  - Winner is announced immediately
+  - Final board state is displayed
+  - Game history is automatically saved
+  - No further moves are allowed
+
+### Move Validation
+- All piece movements are validated according to standard chess rules
+- Cannot move into positions that capture your own pieces
+- Movement patterns are enforced for each piece type (Pawn, Knight, Bishop, Rook, Queen, King)
 
 ## Game History
 
