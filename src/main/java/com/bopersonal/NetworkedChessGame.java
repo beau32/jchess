@@ -55,6 +55,9 @@ public class NetworkedChessGame {
                 String input = scanner.nextLine().trim();
                 if (input.equalsIgnoreCase("quit")) {
                     out.println("QUIT");
+                    if (out.checkError()) {
+                        System.out.println("[Network] Unable to send quit to opponent — connection may be lost.");
+                    }
                     System.out.println("You ended the game.");
                     running = false;
                     continue;
@@ -64,6 +67,11 @@ public class NetworkedChessGame {
                 } else {
                     if (processMove(input, localColor)) {
                         out.println("MOVE " + input);
+                        if (out.checkError()) {
+                            System.out.println("[Network] Failed to send move — connection may have dropped.");
+                            running = false;
+                            break;
+                        }
                         moveCount++;
                         currentColor = toggleColor(currentColor);
                     } else {
@@ -74,7 +82,14 @@ public class NetworkedChessGame {
                 System.out.println("Waiting for opponent's move...");
                 try {
                     String line = in.readLine();
-                    if (line == null) { System.out.println("Connection closed by opponent."); break; }
+                    if (line == null) {
+                        if (isHost) {
+                            System.out.println("[Network] Opponent disconnected.");
+                        } else {
+                            System.out.println("[Network] Host disconnected.");
+                        }
+                        break;
+                    }
                     if (line.equalsIgnoreCase("QUIT")) {
                         System.out.println("Opponent ended the game.");
                         running = false; break;
@@ -91,7 +106,9 @@ public class NetworkedChessGame {
                         System.out.println("Unknown message from opponent: " + line);
                     }
                 } catch (IOException e) {
-                    System.out.println("Network error: " + e.getMessage());
+                    System.out.println("[Network] Connection lost: " + e.getMessage());
+                    if (isHost) System.out.println("[Network] Opponent connection dropped.");
+                    else System.out.println("[Network] Host connection dropped.");
                     break;
                 }
             }
