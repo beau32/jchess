@@ -42,20 +42,37 @@ public class ChessGame {
                 board.displayMoveHistory();
                 continue; // Don't switch player
             } else {
-                if (processMove(input, playerColor)) {
+                MoveResult result = processMove(input, playerColor);
+                if (result != null && result.isSuccess()) {
                     moveCount++;
-                    switchPlayer();
+                    
+                    // Check if king was captured (game over)
+                    if (result.isKingCaptured()) {
+                        board.displayBoard();
+                        System.out.println("\n*** CHECKMATE! ***");
+                        System.out.println(currentPlayer.getName() + " (" + playerColor + ") wins by capturing the king!");
+                        board.displayMoveHistory();
+                        board.saveHistoryToFile(player1.getName(), player2.getName());
+                        gameRunning = false;
+                    } else {
+                        // Check if opponent is in check
+                        if (result.isOpponentInCheck()) {
+                            String opponentColor = playerColor.equals("White") ? "Black" : "White";
+                            System.out.println("\n*** CHECK! *** " + opponentColor + " king is under attack!");
+                        }
+                        switchPlayer();
+                    }
                 }
             }
         }
     }
 
-    private boolean processMove(String input, String playerColor) {
+    private MoveResult processMove(String input, String playerColor) {
         try {
             String[] parts = input.split(" ");
             if (parts.length != 4) {
                 System.out.println("Invalid format. Please use: fromRow fromCol toRow toCol (e.g., 1 a 3 a)");
-                return false;
+                return null;
             }
 
             int fromRow = Integer.parseInt(parts[0]);
@@ -65,18 +82,17 @@ public class ChessGame {
 
             if (fromCol == -1 || toCol == -1) {
                 System.out.println("Invalid column. Please use letters a-h.");
-                return false;
+                return null;
             }
 
-            if (board.movePiece(fromRow, fromCol, toRow, toCol, playerColor)) {
+            MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, playerColor);
+            if (result.isSuccess()) {
                 System.out.println("Move successful!");
-                return true;
-            } else {
-                return false;
             }
+            return result;
         } catch (NumberFormatException e) {
             System.out.println("Invalid input. Please enter format: fromRow fromCol toRow toCol (e.g., 1 a 3 a)");
-            return false;
+            return null;
         }
     }
 

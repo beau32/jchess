@@ -36,13 +36,12 @@ public class ChessGameNNAI {
             String playerColor = (currentPlayer == player1) ? "White" : "Black";
             System.out.println(currentPlayer.getName() + "'s turn (" + playerColor + ") - Move #" + (moveCount + 1));
 
-            boolean moveMade = false;
+            MoveResult result = null;
             
             if (currentPlayer.isAI()) {
                 // Neural Network AI's turn
                 System.out.println("Neural Network AI is thinking...");
-                makeNNAIMove();
-                moveMade = true;
+                result = makeNNAIMove();
             } else {
                 // Human's turn
                 System.out.println("Enter move (format: fromRow fromCol toRow toCol) or 'history' to view moves, or 'quit' to exit:");
@@ -58,39 +57,57 @@ public class ChessGameNNAI {
                     board.displayMoveHistory();
                     continue; // Don't switch player
                 } else {
-                    moveMade = processMove(input, playerColor);
+                    result = processMove(input, playerColor);
                 }
             }
 
-            if (moveMade) {
+            if (result != null && result.isSuccess()) {
                 moveCount++;
-                switchPlayer();
+                
+                // Check if king was captured (game over)
+                if (result.isKingCaptured()) {
+                    board.displayBoard();
+                    System.out.println("\n*** CHECKMATE! ***");
+                    System.out.println(currentPlayer.getName() + " (" + playerColor + ") wins by capturing the king!");
+                    board.displayMoveHistory();
+                    board.saveHistoryToFile(player1.getName(), player2.getName());
+                    gameRunning = false;
+                } else {
+                    // Check if opponent is in check
+                    if (result.isOpponentInCheck()) {
+                        String opponentColor = playerColor.equals("White") ? "Black" : "White";
+                        System.out.println("\n*** CHECK! *** " + opponentColor + " king is under attack!");
+                    }
+                    switchPlayer();
+                }
             }
         }
     }
 
-    private void makeNNAIMove() {
+    private MoveResult makeNNAIMove() {
         String playerColor = (currentPlayer == player1) ? "White" : "Black";
         NeuralNetworkAI.Move move = nnAI.selectBestMove(board.getInternalBoard());
 
         if (move == null) {
             System.out.println("Checkmate or stalemate! Game Over.");
-            return;
+            return null;
         }
 
-        if (board.movePiece(move.fromRow, move.fromCol, move.toRow, move.toCol, playerColor)) {
+        MoveResult result = board.movePiece(move.fromRow, move.fromCol, move.toRow, move.toCol, playerColor);
+        if (result.isSuccess()) {
             System.out.println("Neural Network AI moved " + move.piece.getType() + " from [" + move.fromRow + 
                              convertColToLetter(move.fromCol) + "] to [" + move.toRow + 
                              convertColToLetter(move.toCol) + "]");
         }
+        return result;
     }
 
-    private boolean processMove(String input, String playerColor) {
+    private MoveResult processMove(String input, String playerColor) {
         try {
             String[] parts = input.split(" ");
             if (parts.length != 4) {
                 System.out.println("Invalid format. Please use: fromRow fromCol toRow toCol (e.g., 1 a 3 a)");
-                return false;
+                return null;
             }
 
             int fromRow = Integer.parseInt(parts[0]);
@@ -100,18 +117,17 @@ public class ChessGameNNAI {
 
             if (fromCol == -1 || toCol == -1) {
                 System.out.println("Invalid column. Please use letters a-h.");
-                return false;
+                return null;
             }
 
-            if (board.movePiece(fromRow, fromCol, toRow, toCol, playerColor)) {
+            MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, playerColor);
+            if (result.isSuccess()) {
                 System.out.println("Move successful!");
-                return true;
-            } else {
-                return false;
             }
+            return result;
         } catch (NumberFormatException e) {
             System.out.println("Invalid input. Please enter format: fromRow fromCol toRow toCol (e.g., 1 a 3 a)");
-            return false;
+            return null;
         }
     }
 

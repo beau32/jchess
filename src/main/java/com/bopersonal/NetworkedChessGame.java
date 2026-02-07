@@ -79,7 +79,8 @@ public class NetworkedChessGame {
                     }
                     continue;
                 } else {
-                    if (processMove(input, localColor)) {
+                    MoveResult result = processMove(input, localColor);
+                    if (result != null && result.isSuccess()) {
                         out.println("MOVE " + input);
                         if (out.checkError()) {
                             System.out.println("[Network] Failed to send move — connection may have dropped.");
@@ -87,6 +88,25 @@ public class NetworkedChessGame {
                             break;
                         }
                         moveCount++;
+                        
+                        // Check if king was captured (game over)
+                        if (result.isKingCaptured()) {
+                            board.displayBoard();
+                            System.out.println("\n*** CHECKMATE! ***");
+                            System.out.println(localName + " (" + localColor + ") wins by capturing the king!");
+                            out.println("WINNER " + localName);
+                            board.displayMoveHistory();
+                            board.saveHistoryToFile(localName, remoteName);
+                            running = false;
+                            break;
+                        }
+                        
+                        // Check if opponent is in check
+                        if (result.isOpponentInCheck()) {
+                            System.out.println("\n*** CHECK! *** " + remoteName + "'s king is under attack!");
+                            out.println("CHECK");
+                        }
+                        
                         currentColor = toggleColor(currentColor);
                     } else {
                         continue;
@@ -107,9 +127,19 @@ public class NetworkedChessGame {
                     if (line.equalsIgnoreCase("QUIT")) {
                         System.out.println("Opponent ended the game.");
                         running = false; break;
+                    } else if (line.startsWith("WINNER ")) {
+                        String winner = line.substring(7);
+                        board.displayBoard();
+                        System.out.println("\n*** CHECKMATE! ***");
+                        System.out.println(winner + " wins by capturing the king!");
+                        running = false;
+                        break;
+                    } else if (line.equalsIgnoreCase("CHECK")) {
+                        System.out.println("\n*** CHECK! *** Your king is under attack!");
                     } else if (line.startsWith("MOVE ")) {
                         String mv = line.substring(5);
-                        if (processMove(mv, remoteColor)) {
+                        MoveResult result = processMove(mv, remoteColor);
+                        if (result != null && result.isSuccess()) {
                             System.out.println("Opponent moved: " + mv);
                             moveCount++;
                             currentColor = toggleColor(currentColor);
@@ -138,12 +168,12 @@ public class NetworkedChessGame {
         try { socket.close(); } catch (IOException e) { }
     }
 
-    private boolean processMove(String input, String playerColor) {
+    private MoveResult processMove(String input, String playerColor) {
         try {
             String[] parts = input.split(" ");
             if (parts.length != 4) {
                 System.out.println("Invalid format. Please use: fromRow fromCol toRow toCol (e.g., 1 a 3 a)");
-                return false;
+                return null;
             }
 
             int fromRow = Integer.parseInt(parts[0]);
@@ -153,18 +183,17 @@ public class NetworkedChessGame {
 
             if (fromCol == -1 || toCol == -1) {
                 System.out.println("Invalid column. Please use letters a-h.");
-                return false;
+                return null;
             }
 
-            if (board.movePiece(fromRow, fromCol, toRow, toCol, playerColor)) {
+            MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, playerColor);
+            if (result.isSuccess()) {
                 System.out.println("Move applied: " + input);
-                return true;
-            } else {
-                return false;
             }
+            return result;
         } catch (NumberFormatException e) {
             System.out.println("Invalid input. Please enter format: fromRow fromCol toRow toCol (e.g., 1 a 3 a)");
-            return false;
+            return null;
         }
     }
 

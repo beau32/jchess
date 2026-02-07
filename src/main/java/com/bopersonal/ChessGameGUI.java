@@ -84,11 +84,31 @@ public class ChessGameGUI {
     private void handleMove(int fromRow, int fromCol, int toRow, int toCol) {
         String playerColor = (currentPlayer == player1) ? "White" : "Black";
         
-        if (board.movePiece(fromRow, fromCol, toRow, toCol, playerColor)) {
+        MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, playerColor);
+        if (result.isSuccess()) {
             moveCount++;
-            switchPlayer();
-            updateStatus();
-            boardGUI.repaint();
+            
+            // Check if king was captured (game over)
+            if (result.isKingCaptured()) {
+                boardGUI.repaint();
+                String message = currentPlayer.getName() + " (" + playerColor + ") wins by capturing the king!\n\n*** CHECKMATE! ***";
+                JOptionPane.showMessageDialog(frame, message, "Game Over", JOptionPane.INFORMATION_MESSAGE);
+                showHistory();
+                String savedFile = board.saveHistoryToFile(player1.getName(), player2.getName());
+                if (savedFile != null) {
+                    JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
+                }
+                frame.dispose();
+            } else {
+                // Check if opponent is in check
+                if (result.isOpponentInCheck()) {
+                    String opponentColor = playerColor.equals("White") ? "Black" : "White";
+                    JOptionPane.showMessageDialog(frame, "CHECK! " + opponentColor + " king is under attack!", "Check", JOptionPane.WARNING_MESSAGE);
+                }
+                switchPlayer();
+                updateStatus();
+                boardGUI.repaint();
+            }
         } else {
             boardGUI.clearSelection();
             JOptionPane.showMessageDialog(frame, "Invalid move. Try again.", "Invalid Move", JOptionPane.WARNING_MESSAGE);

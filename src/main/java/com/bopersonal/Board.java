@@ -114,17 +114,17 @@ public class Board {
         }
     }
 
-    public boolean movePiece(int fromRow, int fromCol, int toRow, int toCol, String playerColor) {
+    public MoveResult movePiece(int fromRow, int fromCol, int toRow, int toCol, String playerColor) {
         // Validate positions
         if (!isValidPosition(fromRow, fromCol) || !isValidPosition(toRow, toCol)) {
             System.out.println("Error: Position out of bounds.");
-            return false;
+            return new MoveResult(false, false, false, null, null);
         }
 
         // Check if there is a piece at the source position
         if (board[fromRow][fromCol] == null) {
             System.out.println("Error: No piece at position [" + fromRow + convertColToLetter(fromCol) + "].");
-            return false;
+            return new MoveResult(false, false, false, null, null);
         }
 
         Piece piece = board[fromRow][fromCol];
@@ -132,23 +132,24 @@ public class Board {
         // Check if the piece belongs to the current player
         if (!piece.getColor().equals(playerColor)) {
             System.out.println("Error: That piece doesn't belong to you.");
-            return false;
+            return new MoveResult(false, false, false, null, null);
         }
 
         // Check if destination has a friendly piece
         if (board[toRow][toCol] != null && board[toRow][toCol].getColor().equals(playerColor)) {
             System.out.println("Error: Cannot capture your own piece.");
-            return false;
+            return new MoveResult(false, false, false, null, null);
         }
 
         // Check if the move is legal according to piece rules
         if (!piece.isLegalMove(fromRow, fromCol, toRow, toCol, board)) {
             System.out.println("Error: Illegal move for " + piece.getType() + ".");
-            return false;
+            return new MoveResult(false, false, false, null, null);
         }
 
         // Capture enemy piece or move to empty square
         String capturedPiece = board[toRow][toCol] != null ? board[toRow][toCol].getType() : "none";
+        boolean kingCaptured = capturedPiece.equalsIgnoreCase("King");
         
         board[toRow][toCol] = piece;
         board[fromRow][fromCol] = null;
@@ -162,7 +163,51 @@ public class Board {
         }
         moveHistory.add(moveNotation);
 
-        return true;
+        // Check if opponent's king is in check
+        String opponentColor = playerColor.equals("White") ? "Black" : "White";
+        boolean opponentInCheck = isKingInCheck(opponentColor);
+
+        return new MoveResult(true, kingCaptured, opponentInCheck, capturedPiece, kingCaptured ? playerColor : null);
+    }
+
+    /**
+     * Check if the king of the specified color is in check.
+     */
+    private boolean isKingInCheck(String kingColor) {
+        // Find the king's position
+        int kingRow = -1;
+        int kingCol = -1;
+        for (int row = 0; row < 8; row++) {
+            for (int col = 0; col < 8; col++) {
+                Piece piece = board[row][col];
+                if (piece != null && piece.getType().equalsIgnoreCase("King") && piece.getColor().equals(kingColor)) {
+                    kingRow = row;
+                    kingCol = col;
+                    break;
+                }
+            }
+            if (kingRow != -1) break;
+        }
+
+        // King not found (already captured)
+        if (kingRow == -1) {
+            return false;
+        }
+
+        // Check if any enemy piece can attack the king
+        String enemyColor = kingColor.equals("White") ? "Black" : "White";
+        for (int row = 0; row < 8; row++) {
+            for (int col = 0; col < 8; col++) {
+                Piece piece = board[row][col];
+                if (piece != null && piece.getColor().equals(enemyColor)) {
+                    if (piece.isLegalMove(row, col, kingRow, kingCol, board)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
