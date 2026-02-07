@@ -1,0 +1,155 @@
+# Chess Game
+
+A feature-rich chess game with multiple AI opponents, network play, and both CLI and GUI modes.
+
+## Features
+
+- **Multiple Game Modes:**
+  - Human vs Human (CLI/GUI)
+  - Human vs Heuristic AI (CLI)
+  - Human vs Neural Network AI (CLI)
+  - Network multiplayer (host/join) (CLI)
+
+- **Two Interface Options:**
+  - Command-Line Interface (CLI) - Text-based with colored board
+  - Graphical User Interface (GUI) - Visual board with Unicode chess pieces
+
+- **AI Opponents:**
+  - Standard heuristic AI with strategic move selection
+  - Neural network AI with learning capabilities
+
+- **Network Play:**
+  - Host games on a local network
+  - Join games hosted by others
+
+## Running the Game
+
+### Quick Start
+
+**CLI Mode (default):**
+```bash
+java -jar target/chess-1.0-SNAPSHOT.jar
+# or
+java -cp target/classes com.bopersonal.ainchess
+```
+
+**GUI Mode:**
+```bash
+java -jar target/chess-1.0-SNAPSHOT.jar --gui
+# or
+java -cp target/classes com.bopersonal.ainchess --gui
+```
+
+### Command-Line Arguments
+
+The game accepts the following arguments:
+
+- `--cli` or `cli` - Launch in command-line mode (default if no argument provided)
+- `--gui` or `gui` - Launch in graphical mode with visual chess board
+
+### Examples
+
+```bash
+# CLI mode - all game types available
+java -jar target/chess-1.0-SNAPSHOT.jar --cli
+
+# GUI mode - Human vs Human with graphical board
+java -jar target/chess-1.0-SNAPSHOT.jar --gui
+
+# Default (CLI mode)
+java -jar target/chess-1.0-SNAPSHOT.jar
+```
+
+## Game Modes
+
+### CLI Mode
+
+Text-based interface with 5 game modes:
+1. **Human vs Human** - Local two-player game
+2. **Human vs AI** - Play against heuristic AI
+3. **Human vs Neural Network AI** - Play against learning AI
+4. **Host Network Game** - Host a multiplayer game
+5. **Join Network Game** - Join a hosted game
+
+### GUI Mode
+
+Visual interface with graphical chess board:
+- **Human vs Human** - Click-to-move interface with Unicode chess pieces
+- Other modes (AI, Network) are currently available in CLI mode only
+
+## Building from Source
+
+```bash
+# Compile
+javac -d target/classes src/main/java/com/bopersonal/*.java
+
+# Create JAR
+jar cfm target/chess-1.0-SNAPSHOT.jar target/MANIFEST.MF -C target/classes .
+```
+
+## Network Play
+
+### Hosting a Game
+
+1. Launch in CLI mode
+2. Select option 4 (Host Network Game)
+3. Enter your name
+4. Specify a port (default: 5000)
+5. Wait for opponent to connect
+
+### Joining a Game
+
+1. Launch in CLI mode
+2. Select option 5 (Join Network Game)
+3. Enter your name
+4. Enter host address (e.g., `localhost` or IP address)
+5. Enter port (default: 5000)
+
+## Controls
+
+### CLI Mode
+- Enter moves in format: `fromRow fromCol toRow toCol`
+- Example: `1 a 2 a` (move piece from row 1, column a to row 2, column a)
+- Type `history` to view move history
+- Type `quit` to exit
+
+### GUI Mode
+- Click a piece to select it
+- Click destination square to move
+- Use "Show History" button to view all moves
+- Use "Quit" button to exit
+
+## AI Training
+
+The Neural Network AI can be trained using the `NeuralNetworkTrainer` class. See `AI_TRAINING_GUIDE.md` for details.
+
+## Requirements
+
+- Java 21 (LTS)
+- Maven (optional, for building with pom.xml)
+
+## Project Structure
+
+```
+src/main/java/com/bopersonal/
+├── ainchess.java              # Main entry point with CLI parameter support
+├── Board.java                 # Chess board logic
+├── Piece.java                 # Chess piece movement rules
+├── Player.java                # Player representation
+├── ChessGame.java             # Human vs Human (CLI)
+├── ChessGameAI.java           # Human vs AI (CLI)
+├── ChessGameNNAI.java         # Human vs Neural Network AI (CLI)
+├── ChessGameGUI.java          # Human vs Human (GUI)
+├── ChessBoardGUI.java         # Graphical chess board
+├── AI.java                    # Heuristic AI engine
+├── NeuralNetworkAI.java       # Neural network AI
+├── SimpleNeuralNetwork.java   # Neural network implementation
+├── NeuralNetworkTrainer.java  # AI training framework
+├── NetworkServer.java         # Network server for hosting
+├── NetworkClient.java         # Network client for joining
+└── NetworkedChessGame.java    # Network game controller
+```
+
+## License
+
+Educational project for learning Java game development.
