@@ -170,6 +170,13 @@ public class Board {
         return row >= 0 && row < 8 && col >= 0 && col < 8;
     }
 
+    public Piece getPiece(int row, int col) {
+        if (isValidPosition(row, col)) {
+            return board[row][col];
+        }
+        return null;
+    }
+
     public List<String> getMoveHistory() {
         return new ArrayList<>(moveHistory);
     }
