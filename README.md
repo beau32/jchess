@@ -105,6 +105,14 @@ jar cfm target/chess-1.0-SNAPSHOT.jar target/MANIFEST.MF -C target/classes .
 4. Enter host address (e.g., `localhost` or IP address)
 5. Enter port (default: 5000)
 
+### Chat During Network Games
+
+During network multiplayer games, you can chat with your opponent:
+- Type `/` followed by your message to send a chat message
+- Example: `/Good luck!` or `/Nice move!`
+- Chat messages are sent immediately without waiting for your turn
+- Received messages appear as `[Chat] OpponentName: message`
+
 ## Controls
 
 ### CLI Mode
@@ -112,6 +120,7 @@ jar cfm target/chess-1.0-SNAPSHOT.jar target/MANIFEST.MF -C target/classes .
 - Example: `1 a 2 a` (move piece from row 1, column a to row 2, column a)
 - Type `history` to view move history
 - Type `quit` to exit
+- **Network games only:** Type `/message` to send a chat message to your opponent
 
 ### GUI Mode
 - Click a piece to select it

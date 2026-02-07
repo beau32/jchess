@@ -51,7 +51,7 @@ public class NetworkedChessGame {
             boolean localTurn = currentColor.equals(localColor);
             if (localTurn) {
                 System.out.println(localName + "'s turn (" + localColor + ") - Move #" + (moveCount + 1));
-                System.out.println("Enter move (format: fromRow fromCol toRow toCol) or 'history' or 'quit':");
+                System.out.println("Enter move (format: fromRow fromCol toRow toCol), /message to chat, 'history', or 'quit':");
                 String input = scanner.nextLine().trim();
                 if (input.equalsIgnoreCase("quit")) {
                     out.println("QUIT");
@@ -64,6 +64,19 @@ public class NetworkedChessGame {
                     continue;
                 } else if (input.equalsIgnoreCase("history")) {
                     board.displayMoveHistory();
+                    continue;
+                } else if (input.startsWith("/")) {
+                    // Chat message
+                    String chatMessage = input.substring(1).trim();
+                    if (!chatMessage.isEmpty()) {
+                        out.println("CHAT " + chatMessage);
+                        if (out.checkError()) {
+                            System.out.println("[Network] Failed to send chat message — connection may have dropped.");
+                            running = false;
+                            break;
+                        }
+                        System.out.println("[Chat] You: " + chatMessage);
+                    }
                     continue;
                 } else {
                     if (processMove(input, localColor)) {
@@ -103,6 +116,10 @@ public class NetworkedChessGame {
                         } else {
                             System.out.println("Received invalid move from opponent: " + mv);
                         }
+                    } else if (line.startsWith("CHAT ")) {
+                        String chatMessage = line.substring(5);
+                        System.out.println("\n[Chat] " + remoteName + ": " + chatMessage);
+                        System.out.println();
                     } else {
                         System.out.println("Unknown message from opponent: " + line);
                     }
