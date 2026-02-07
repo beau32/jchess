@@ -61,6 +61,8 @@ public class Board {
         final String BLACK_TEXT = "\u001B[30m";      // Black text
         final String LIGHT_BG = "\u001B[47m";        // Light gray background
         final String DARK_BG = "\u001B[100m";        // Dark gray background
+        final String WHITE_PIECE_BG = "\u001B[107m"; // Bright white background for white pieces
+        final String BLACK_PIECE_BG = "\u001B[40m";  // Black background for black pieces
 
         System.out.println("\n      a       b         c       d        e       f         g         h");
         System.out.println("   +--------+--------+--------+--------+--------+--------+--------+--------+");
@@ -74,23 +76,29 @@ public class Board {
                 Piece piece = board[row][col];
                 String cellContent;
                 String textColor;
+                String pieceBackground;
 
                 if (piece != null) {
                     String pieceSymbol = getPieceSymbol(piece.getType());
                     if (piece.getColor().equals("White")) {
-                        textColor = WHITE_TEXT;
+                        // White pieces: white background with black text
+                        pieceBackground = WHITE_PIECE_BG;
+                        textColor = BLACK_TEXT;
                         cellContent = "   W" + pieceSymbol + "   ";
                     } else {
-                        textColor = BLACK_TEXT;
+                        // Black pieces: black background with white text
+                        pieceBackground = BLACK_PIECE_BG;
+                        textColor = WHITE_TEXT;
                         cellContent = "   B" + pieceSymbol + "   ";
                     }
+                    // Print piece with its own background color
+                    System.out.print(pieceBackground + textColor + cellContent + RESET + "|");
                 } else {
+                    // Empty square uses board background
                     textColor = RESET;
                     cellContent = "        ";
+                    System.out.print(background + textColor + cellContent + RESET + "|");
                 }
-
-                // Print colored cell with 10-character width
-                System.out.print(background + textColor + cellContent + RESET + "|");
             }
             System.out.println();
             System.out.println("   +--------+--------+--------+--------+--------+--------+--------+--------+");

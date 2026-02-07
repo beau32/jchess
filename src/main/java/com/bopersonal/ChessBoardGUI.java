@@ -1,9 +1,16 @@
 package com.bopersonal;
 
-import javax.swing.*;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+
+import javax.swing.JPanel;
 
 public class ChessBoardGUI extends JPanel {
     private static final int CELL_SIZE = 80;
@@ -111,7 +118,13 @@ public class ChessBoardGUI extends JPanel {
                 if (piece != null) {
                     String symbol = getPieceSymbol(piece);
                     g2d.setFont(new Font("Serif", Font.PLAIN, 60));
-                    g2d.setColor(Color.BLACK);
+                    
+                    // White pieces: black text, Black pieces: white text
+                    if (piece.getColor().equals("White")) {
+                        g2d.setColor(Color.BLACK);
+                    } else {
+                        g2d.setColor(Color.WHITE);
+                    }
                     
                     FontMetrics fm = g2d.getFontMetrics();
                     int textWidth = fm.stringWidth(symbol);
