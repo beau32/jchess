@@ -1,5 +1,11 @@
 package com.bopersonal;
 
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -193,6 +199,49 @@ public class Board {
             for (int i = 0; i < moveHistory.size(); i++) {
                 System.out.println((i + 1) + ". " + moveHistory.get(i));
             }
+        }
+    }
+
+    /**
+     * Saves the game history to a local file with timestamp as the filename.
+     * @param player1Name Name of player 1
+     * @param player2Name Name of player 2
+     * @return The path of the saved file, or null if save failed
+     */
+    public String saveHistoryToFile(String player1Name, String player2Name) {
+        if (moveHistory.isEmpty()) {
+            System.out.println("No moves to save.");
+            return null;
+        }
+
+        try {
+            // Create history directory if it doesn't exist
+            String historyDir = "game_history";
+            Files.createDirectories(Paths.get(historyDir));
+
+            // Generate timestamp filename
+            LocalDateTime now = LocalDateTime.now();
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+            String timestamp = now.format(formatter);
+            String filename = historyDir + "/game_" + timestamp + ".txt";
+
+            // Write to file
+            try (FileWriter writer = new FileWriter(filename)) {
+                writer.write("=== Chess Game History ===\n");
+                writer.write("Date: " + now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) + "\n");
+                writer.write("Players: " + player1Name + " (White) vs " + player2Name + " (Black)\n");
+                writer.write("Total Moves: " + moveHistory.size() + "\n\n");
+                writer.write("=== Move History ===\n");
+                for (int i = 0; i < moveHistory.size(); i++) {
+                    writer.write((i + 1) + ". " + moveHistory.get(i) + "\n");
+                }
+            }
+
+            System.out.println("Game history saved to: " + filename);
+            return filename;
+        } catch (IOException e) {
+            System.out.println("Failed to save game history: " + e.getMessage());
+            return null;
         }
     }
 }

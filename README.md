@@ -119,6 +119,21 @@ jar cfm target/chess-1.0-SNAPSHOT.jar target/MANIFEST.MF -C target/classes .
 - Use "Show History" button to view all moves
 - Use "Quit" button to exit
 
+## Game History
+
+All games are automatically saved to local files when you quit. History files are stored in the `game_history/` directory with timestamps as filenames:
+
+- **Format:** `game_history/game_YYYY-MM-DD_HH-mm-ss.txt`
+- **Example:** `game_history/game_2026-02-08_14-30-45.txt`
+
+Each history file contains:
+- Date and time of the game
+- Player names and colors
+- Total number of moves
+- Complete move-by-move history with notation
+
+History files are saved for all game modes (Human vs Human, AI, Network).
+
 ## AI Training
 
 The Neural Network AI can be trained using the `NeuralNetworkTrainer` class. See `AI_TRAINING_GUIDE.md` for details.

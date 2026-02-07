@@ -123,6 +123,10 @@ public class ChessGameGUI {
         int result = JOptionPane.showConfirmDialog(frame, "Are you sure you want to quit?", "Quit Game", JOptionPane.YES_NO_OPTION);
         if (result == JOptionPane.YES_OPTION) {
             showHistory();
+            String savedFile = board.saveHistoryToFile(player1.getName(), player2.getName());
+            if (savedFile != null) {
+                JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
+            }
             frame.dispose();
         }
     }

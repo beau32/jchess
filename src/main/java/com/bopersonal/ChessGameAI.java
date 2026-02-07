@@ -51,6 +51,7 @@ public class ChessGameAI {
                 if (input.equalsIgnoreCase("quit")) {
                     System.out.println("Game ended. Thank you for playing!");
                     board.displayMoveHistory();
+                    board.saveHistoryToFile(player1.getName(), player2.getName());
                     gameRunning = false;
                 } else if (input.equalsIgnoreCase("history")) {
                     board.displayMoveHistory();

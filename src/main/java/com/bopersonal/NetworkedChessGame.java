@@ -59,6 +59,7 @@ public class NetworkedChessGame {
                         System.out.println("[Network] Unable to send quit to opponent — connection may be lost.");
                     }
                     System.out.println("You ended the game.");
+                    board.saveHistoryToFile(localName, remoteName);
                     running = false;
                     continue;
                 } else if (input.equalsIgnoreCase("history")) {
@@ -116,6 +117,7 @@ public class NetworkedChessGame {
 
         System.out.println("\n=== Move History ===");
         board.displayMoveHistory();
+        board.saveHistoryToFile(localName, remoteName);
         try { socket.close(); } catch (IOException e) { }
     }
 
