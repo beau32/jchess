@@ -1,8 +1,18 @@
-package com.bopersonal;
+package com.bopersonal.ainchess;
 
 import java.net.Socket;
 import java.util.InputMismatchException;
 import java.util.Scanner;
+
+import com.bopersonal.AI;
+import com.bopersonal.ChessGame;
+import com.bopersonal.ChessGameAI;
+import com.bopersonal.ChessGameNNAI;
+import com.bopersonal.NetworkClient;
+import com.bopersonal.NetworkServer;
+import com.bopersonal.NetworkedChessGame;
+import com.bopersonal.NeuralNetworkAI;
+import com.bopersonal.Player;
 
 public class App {
     public static void main(String[] args) {
