@@ -1,0 +1,144 @@
+package com.bopersonal;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Board {
+    private Piece[][] board;
+    private List<String> moveHistory;
+
+    public Board() {
+        this.board = new Piece[8][8];
+        this.moveHistory = new ArrayList<>();
+        initializeBoard();
+    }
+
+    private void initializeBoard() {
+        // Initialize white pieces
+        board[0][0] = new Piece("Rook", "White");
+        board[0][1] = new Piece("Knight", "White");
+        board[0][2] = new Piece("Bishop", "White");
+        board[0][3] = new Piece("Queen", "White");
+        board[0][4] = new Piece("King", "White");
+        board[0][5] = new Piece("Bishop", "White");
+        board[0][6] = new Piece("Knight", "White");
+        board[0][7] = new Piece("Rook", "White");
+        for (int i = 0; i < 8; i++) {
+            board[1][i] = new Piece("Pawn", "White");
+        }
+
+        // Initialize black pieces
+        for (int i = 0; i < 8; i++) {
+            board[6][i] = new Piece("Pawn", "Black");
+        }
+        board[7][0] = new Piece("Rook", "Black");
+        board[7][1] = new Piece("Knight", "Black");
+        board[7][2] = new Piece("Bishop", "Black");
+        board[7][3] = new Piece("Queen", "Black");
+        board[7][4] = new Piece("King", "Black");
+        board[7][5] = new Piece("Bishop", "Black");
+        board[7][6] = new Piece("Knight", "Black");
+        board[7][7] = new Piece("Rook", "Black");
+    }
+
+    public void displayBoard() {
+        System.out.println("\n     a   b   c   d   e   f   g   h");
+        System.out.println("   +---+---+---+---+---+---+---+---+");
+        for (int row = 7; row >= 0; row--) {
+            System.out.print(" " + row + " |");
+            for (int col = 0; col < 8; col++) {
+                if (board[row][col] != null) {
+                    String piece = board[row][col].getType().substring(0, 1);
+                    String color = board[row][col].getColor().equals("White") ? "W" : "B";
+                    System.out.print(color + piece + " |");
+                } else {
+                    System.out.print("   |");
+                }
+            }
+            System.out.println();
+            System.out.println("   +---+---+---+---+---+---+---+---+");
+        }
+        System.out.println();
+    }
+
+    public boolean movePiece(int fromRow, int fromCol, int toRow, int toCol, String playerColor) {
+        // Validate positions
+        if (!isValidPosition(fromRow, fromCol) || !isValidPosition(toRow, toCol)) {
+            System.out.println("Error: Position out of bounds.");
+            return false;
+        }
+
+        // Check if there is a piece at the source position
+        if (board[fromRow][fromCol] == null) {
+            System.out.println("Error: No piece at position [" + fromRow + convertColToLetter(fromCol) + "].");
+            return false;
+        }
+
+        Piece piece = board[fromRow][fromCol];
+
+        // Check if the piece belongs to the current player
+        if (!piece.getColor().equals(playerColor)) {
+            System.out.println("Error: That piece doesn't belong to you.");
+            return false;
+        }
+
+        // Check if destination has a friendly piece
+        if (board[toRow][toCol] != null && board[toRow][toCol].getColor().equals(playerColor)) {
+            System.out.println("Error: Cannot capture your own piece.");
+            return false;
+        }
+
+        // Check if the move is legal according to piece rules
+        if (!piece.isLegalMove(fromRow, fromCol, toRow, toCol, board)) {
+            System.out.println("Error: Illegal move for " + piece.getType() + ".");
+            return false;
+        }
+
+        // Capture enemy piece or move to empty square
+        String capturedPiece = board[toRow][toCol] != null ? board[toRow][toCol].getType() : "none";
+        
+        board[toRow][toCol] = piece;
+        board[fromRow][fromCol] = null;
+
+        // Record the move using algebraic notation
+        String fromCol_Letter = convertColToLetter(fromCol);
+        String toCol_Letter = convertColToLetter(toCol);
+        String moveNotation = playerColor.charAt(0) + "-" + piece.getType() + " from [" + fromRow + fromCol_Letter + "] to [" + toRow + toCol_Letter + "]";
+        if (!capturedPiece.equals("none")) {
+            moveNotation += " (captured " + capturedPiece + ")";
+        }
+        moveHistory.add(moveNotation);
+
+        return true;
+    }
+
+    /**
+     * Converts a column index (0-7) to a letter (a-h).
+     */
+    private String convertColToLetter(int col) {
+        return String.valueOf((char) ('a' + col));
+    }
+
+    private boolean isValidPosition(int row, int col) {
+        return row >= 0 && row < 8 && col >= 0 && col < 8;
+    }
+
+    public List<String> getMoveHistory() {
+        return new ArrayList<>(moveHistory);
+    }
+
+    public Piece[][] getInternalBoard() {
+        return board;
+    }
+
+    public void displayMoveHistory() {
+        if (moveHistory.isEmpty()) {
+            System.out.println("No moves yet.");
+        } else {
+            System.out.println("\n=== Move History ===");
+            for (int i = 0; i < moveHistory.size(); i++) {
+                System.out.println((i + 1) + ". " + moveHistory.get(i));
+            }
+        }
+    }
+}
