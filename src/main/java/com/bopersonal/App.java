@@ -54,8 +54,6 @@ public class App {
             NeuralNetworkAI nnAI = new NeuralNetworkAI("Black");
             ChessGameNNAI game = new ChessGameNNAI(humanPlayer, aiPlayerObj, nnAI);
             game.startGame();
-        } else {
-            System.out.println("Invalid selection. Please restart the game.");
         }
 
         // Network options
@@ -95,6 +93,11 @@ public class App {
             } catch (Exception e) {
                 System.out.println("Network error: " + e.getMessage());
             }
+        }
+
+        // If selection wasn't 1-5, inform the user
+        if (opponent < 1 || opponent > 5) {
+            System.out.println("Invalid selection. Please restart the game.");
         }
 
         scanner.close();
