@@ -10,11 +10,17 @@ import java.util.List;
 public class NeuralNetworkAI {
     private SimpleNeuralNetwork network;
     private String color;
+    private Difficulty difficulty;
     private static final int INPUT_SIZE = 32; // 8x8 board features
     private static final int HIDDEN_SIZE = 16; // Hidden layer neurons
 
     public NeuralNetworkAI(String color) {
+        this(color, Difficulty.HARD);
+    }
+
+    public NeuralNetworkAI(String color, Difficulty difficulty) {
         this.color = color;
+        this.difficulty = difficulty;
         this.network = new SimpleNeuralNetwork(INPUT_SIZE, HIDDEN_SIZE);
         initializeNetwork(); // Pre-train on basic patterns
     }
@@ -105,6 +111,10 @@ public class NeuralNetworkAI {
         List<Move> legalMoves = generateLegalMoves(board);
         if (legalMoves.isEmpty()) return null;
 
+        if (difficulty == Difficulty.EASY) {
+            return legalMoves.get(new java.util.Random().nextInt(legalMoves.size()));
+        }
+
         Move bestMove = null;
         double bestScore = -1;
 
@@ -133,7 +143,41 @@ public class NeuralNetworkAI {
             }
         }
 
+        if (difficulty == Difficulty.MEDIUM) {
+            return selectFromTopMoves(board, legalMoves, 3);
+        }
+
         return bestMove;
+    }
+
+    private Move selectFromTopMoves(Piece[][] board, List<Move> legalMoves, int topCount) {
+        List<MoveScore> scoredMoves = new ArrayList<>();
+        for (Move move : legalMoves) {
+            Piece[][] testBoard = copyBoard(board);
+            testBoard[move.toRow][move.toCol] = testBoard[move.fromRow][move.fromCol];
+            testBoard[move.fromRow][move.fromCol] = null;
+
+            double[] features = generateBoardFeatures(testBoard);
+            double score = network.evaluate(features);
+            if (board[move.toRow][move.toCol] != null) {
+                score += 0.3;
+            }
+            scoredMoves.add(new MoveScore(move, score));
+        }
+
+        scoredMoves.sort((a, b) -> Double.compare(b.score, a.score));
+        int limit = Math.min(topCount, scoredMoves.size());
+        return scoredMoves.get(new java.util.Random().nextInt(limit)).move;
+    }
+
+    private static class MoveScore {
+        private Move move;
+        private double score;
+
+        private MoveScore(Move move, double score) {
+            this.move = move;
+            this.score = score;
+        }
     }
 
     /**
@@ -171,7 +215,12 @@ public class NeuralNetworkAI {
         Piece target = board[toRow][toCol];
         if (target != null && target.getColor().equals(color)) return false;
 
-        return piece.isLegalMove(fromRow, fromCol, toRow, toCol, board);
+        if (!piece.isLegalMove(fromRow, fromCol, toRow, toCol, board)) {
+            return false;
+        }
+
+        // Prevent moves that leave the AI's king in check
+        return Board.isMoveSafe(board, fromRow, fromCol, toRow, toCol, color);
     }
 
     /**

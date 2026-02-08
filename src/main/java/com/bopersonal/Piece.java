@@ -3,10 +3,12 @@ package com.bopersonal;
 public class Piece {
     private String type;
     private String color;
+    private boolean hasMoved;
 
     public Piece(String type, String color) {
         this.type = type;
         this.color = color;
+        this.hasMoved = false;
     }
 
     public String getType() {
@@ -15,6 +17,18 @@ public class Piece {
 
     public String getColor() {
         return color;
+    }
+
+    public boolean hasMoved() {
+        return hasMoved;
+    }
+
+    public void setMoved(boolean moved) {
+        this.hasMoved = moved;
+    }
+
+    public void setType(String type) {
+        this.type = type;
     }
 
     /**
@@ -42,7 +56,7 @@ public class Piece {
             case "Queen":
                 return isLegalQueenMove(fromRow, fromCol, toRow, toCol, board);
             case "King":
-                return isLegalKingMove(rowDiff, colDiff);
+                return isLegalKingMove(fromRow, fromCol, toRow, toCol, rowDiff, colDiff, board);
             default:
                 return false;
         }
@@ -112,9 +126,40 @@ public class Piece {
         return false;
     }
 
-    private boolean isLegalKingMove(int rowDiff, int colDiff) {
+    private boolean isLegalKingMove(int fromRow, int fromCol, int toRow, int toCol, int rowDiff, int colDiff, Piece[][] board) {
+        // Castling: king moves two squares horizontally
+        if (rowDiff == 0 && colDiff == 2) {
+            if (hasMoved) {
+                return false;
+            }
+
+            int rookCol = toCol > fromCol ? 7 : 0;
+            Piece rook = board[fromRow][rookCol];
+            if (rook == null || !rook.getType().equalsIgnoreCase("Rook") || !rook.getColor().equals(color)) {
+                return false;
+            }
+            if (rook.hasMoved()) {
+                return false;
+            }
+
+            return isHorizontalPathClear(fromRow, fromCol, rookCol, board);
+        }
+
         // King moves one square in any direction
         return rowDiff <= 1 && colDiff <= 1 && (rowDiff + colDiff > 0);
+    }
+
+    private boolean isHorizontalPathClear(int row, int fromCol, int toCol, Piece[][] board) {
+        int step = Integer.compare(toCol, fromCol);
+        int currentCol = fromCol + step;
+
+        while (currentCol != toCol) {
+            if (board[row][currentCol] != null) {
+                return false;
+            }
+            currentCol += step;
+        }
+        return true;
     }
 
     /**

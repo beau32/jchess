@@ -11,6 +11,7 @@ import java.util.Random;
 public class AI {
     private String color;
     private Random random;
+    private Difficulty difficulty;
     private static final int[] PIECE_VALUES = {
         0,     // Empty
         1,     // Pawn
@@ -22,8 +23,13 @@ public class AI {
     };
 
     public AI(String color) {
+        this(color, Difficulty.HARD);
+    }
+
+    public AI(String color, Difficulty difficulty) {
         this.color = color;
         this.random = new Random();
+        this.difficulty = difficulty;
     }
 
     /**
@@ -76,7 +82,12 @@ public class AI {
         }
 
         // Check if move is legal for the piece type
-        return piece.isLegalMove(fromRow, fromCol, toRow, toCol, board);
+        if (!piece.isLegalMove(fromRow, fromCol, toRow, toCol, board)) {
+            return false;
+        }
+
+        // Prevent moves that leave the AI's king in check
+        return Board.isMoveSafe(board, fromRow, fromCol, toRow, toCol, color);
     }
 
     /**
@@ -91,18 +102,27 @@ public class AI {
             return null;
         }
 
+        if (difficulty == Difficulty.EASY) {
+            return pickRandomMove(legalMoves);
+        }
+
         // Strategy: Prioritize capturing pieces, then threatening pieces, then random moves
         Move bestMove = findCapturingMove(board, legalMoves);
         if (bestMove != null) {
             return bestMove;
         }
 
-        bestMove = findThreateningMove(board, legalMoves);
-        if (bestMove != null) {
-            return bestMove;
+        if (difficulty == Difficulty.HARD) {
+            bestMove = findThreateningMove(board, legalMoves);
+            if (bestMove != null) {
+                return bestMove;
+            }
         }
 
-        // If no capturing or threatening move, select random
+        return pickRandomMove(legalMoves);
+    }
+
+    private Move pickRandomMove(List<Move> legalMoves) {
         return legalMoves.get(random.nextInt(legalMoves.size()));
     }
 

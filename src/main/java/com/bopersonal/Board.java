@@ -8,14 +8,17 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Stack;
 
 public class Board {
     private Piece[][] board;
     private List<String> moveHistory;
+    private Stack<MoveState> moveStates;
 
     public Board() {
         this.board = new Piece[8][8];
         this.moveHistory = new ArrayList<>();
+        this.moveStates = new Stack<>();
         initializeBoard();
     }
 
@@ -68,9 +71,9 @@ public class Board {
         System.out.println("   +--------+--------+--------+--------+--------+--------+--------+--------+");
         
         for (int row = 7; row >= 0; row--) {
-            System.out.print(" " + row + " |");
+            System.out.print(" " + (row + 1) + " |");
             for (int col = 0; col < 8; col++) {
-                boolean isLight = (row + col) % 2 == 0;
+                boolean isLight = (row + col) % 2 != 0;
                 String background = isLight ? LIGHT_BG : DARK_BG;
                 
                 Piece piece = board[row][col];
@@ -123,6 +126,10 @@ public class Board {
     }
 
     public MoveResult movePiece(int fromRow, int fromCol, int toRow, int toCol, String playerColor) {
+        return movePiece(fromRow, fromCol, toRow, toCol, playerColor, null);
+    }
+
+    public MoveResult movePiece(int fromRow, int fromCol, int toRow, int toCol, String playerColor, String promotionType) {
         // Validate positions
         if (!isValidPosition(fromRow, fromCol) || !isValidPosition(toRow, toCol)) {
             System.out.println("Error: Position out of bounds.");
@@ -149,9 +156,25 @@ public class Board {
             return new MoveResult(false, false, false, null, null);
         }
 
+        boolean isCastlingAttempt = isCastlingAttempt(piece, fromRow, fromCol, toRow, toCol);
+
         // Check if the move is legal according to piece rules
         if (!piece.isLegalMove(fromRow, fromCol, toRow, toCol, board)) {
             System.out.println("Error: Illegal move for " + piece.getType() + ".");
+            return new MoveResult(false, false, false, null, null);
+        }
+
+        // Castling validation
+        if (isCastlingAttempt) {
+            if (!canCastle(piece, fromRow, fromCol, toRow, toCol, playerColor)) {
+                System.out.println("Error: Castling not allowed.");
+                return new MoveResult(false, false, false, null, null);
+            }
+        }
+
+        // Prevent moves that leave the player's king in check (non-castling)
+        if (!isCastlingAttempt && wouldLeaveKingInCheck(fromRow, fromCol, toRow, toCol, playerColor)) {
+            System.out.println("Error: Move leaves your king in check.");
             return new MoveResult(false, false, false, null, null);
         }
 
@@ -159,17 +182,41 @@ public class Board {
         String capturedPiece = board[toRow][toCol] != null ? board[toRow][toCol].getType() : "none";
         boolean kingCaptured = capturedPiece.equalsIgnoreCase("King");
         
-        board[toRow][toCol] = piece;
-        board[fromRow][fromCol] = null;
+        // Save move state for undo (before making the move)
+        boolean wasFirstMove = !piece.hasMoved();
+        Piece capturedPieceObj = board[toRow][toCol];
+        String originalType = piece.getType();
 
-        // Record the move using algebraic notation
-        String fromCol_Letter = convertColToLetter(fromCol);
-        String toCol_Letter = convertColToLetter(toCol);
-        String moveNotation = playerColor.charAt(0) + "-" + piece.getType() + " from [" + fromRow + fromCol_Letter + "] to [" + toRow + toCol_Letter + "]";
-        if (!capturedPiece.equals("none")) {
-            moveNotation += " (captured " + capturedPiece + ")";
+        if (isCastlingAttempt) {
+            int rookCol = toCol > fromCol ? 7 : 0;
+            int rookToCol = toCol > fromCol ? 5 : 3;
+            
+            // Save castling move state
+            moveStates.push(new MoveState(fromRow, fromCol, toRow, toCol, piece, null, wasFirstMove, true, rookCol, rookToCol, originalType));
+            
+            handleCastlingMove(piece, fromRow, fromCol, toRow, toCol);
+        } else {
+            // Save regular move state
+            moveStates.push(new MoveState(fromRow, fromCol, toRow, toCol, piece, capturedPieceObj, wasFirstMove, false, -1, -1, originalType));
+            
+            board[toRow][toCol] = piece;
+            board[fromRow][fromCol] = null;
+            piece.setMoved(true);
+
+            String promotionApplied = applyPromotionIfNeeded(piece, toRow, playerColor, promotionType);
+
+            // Record the move using algebraic notation
+            String fromCol_Letter = convertColToLetter(fromCol);
+            String toCol_Letter = convertColToLetter(toCol);
+            String moveNotation = playerColor.charAt(0) + "-" + piece.getType() + " from [" + fromRow + fromCol_Letter + "] to [" + toRow + toCol_Letter + "]";
+            if (!capturedPiece.equals("none")) {
+                moveNotation += " (captured " + capturedPiece + ")";
+            }
+            if (promotionApplied != null) {
+                moveNotation += " (promoted to " + promotionApplied + ")";
+            }
+            moveHistory.add(moveNotation);
         }
-        moveHistory.add(moveNotation);
 
         // Check if opponent's king is in check
         String opponentColor = playerColor.equals("White") ? "Black" : "White";
@@ -178,16 +225,146 @@ public class Board {
         return new MoveResult(true, kingCaptured, opponentInCheck, capturedPiece, kingCaptured ? playerColor : null);
     }
 
+    private boolean isCastlingAttempt(Piece piece, int fromRow, int fromCol, int toRow, int toCol) {
+        return piece.getType().equalsIgnoreCase("King") && fromRow == toRow && Math.abs(toCol - fromCol) == 2;
+    }
+
+    private boolean canCastle(Piece king, int fromRow, int fromCol, int toRow, int toCol, String playerColor) {
+        String castleType = toCol > fromCol ? "kingside" : "queenside";
+        System.out.println("DEBUG: Checking " + castleType + " castling for " + playerColor);
+        
+        if (king.hasMoved()) {
+            System.out.println("DEBUG: King has already moved");
+            return false;
+        }
+
+        if (isKingInCheck(playerColor)) {
+            System.out.println("DEBUG: King is currently in check");
+            return false;
+        }
+
+        int rookCol = toCol > fromCol ? 7 : 0;
+        System.out.println("DEBUG: Looking for rook at column " + rookCol);
+        Piece rook = board[fromRow][rookCol];
+        if (rook == null) {
+            System.out.println("DEBUG: No rook found at column " + rookCol);
+            return false;
+        }
+        if (!rook.getType().equalsIgnoreCase("Rook")) {
+            System.out.println("DEBUG: Piece at " + rookCol + " is not a rook, it's a " + rook.getType());
+            return false;
+        }
+        if (!rook.getColor().equals(playerColor)) {
+            System.out.println("DEBUG: Rook color doesn't match");
+            return false;
+        }
+        if (rook.hasMoved()) {
+            System.out.println("DEBUG: Rook has already moved");
+            return false;
+        }
+
+        // Ensure path between king and rook is clear
+        int step = Integer.compare(rookCol, fromCol);
+        System.out.println("DEBUG: Checking path from " + fromCol + " to " + rookCol);
+        for (int col = fromCol + step; col != rookCol; col += step) {
+            if (board[fromRow][col] != null) {
+                System.out.println("DEBUG: Path blocked at column " + col + " by " + board[fromRow][col].getType());
+                return false;
+            }
+        }
+
+        // Ensure squares king passes through are not under attack
+        String enemyColor = playerColor.equals("White") ? "Black" : "White";
+        int kingStep = Integer.compare(toCol, fromCol);
+        System.out.println("DEBUG: Checking attack on squares king passes through");
+        for (int col = fromCol + kingStep; col != toCol + kingStep; col += kingStep) {
+            System.out.println("DEBUG: Checking if column " + col + " is under attack");
+            if (isSquareUnderAttack(board, fromRow, col, enemyColor)) {
+                System.out.println("DEBUG: Column " + col + " is under attack!");
+                return false;
+            }
+        }
+
+        System.out.println("DEBUG: Castling is valid!");
+        return true;
+    }
+
+    private void handleCastlingMove(Piece king, int fromRow, int fromCol, int toRow, int toCol) {
+        int rookCol = toCol > fromCol ? 7 : 0;
+        int rookToCol = toCol > fromCol ? 5 : 3;
+        Piece rook = board[fromRow][rookCol];
+
+        board[toRow][toCol] = king;
+        board[fromRow][fromCol] = null;
+        board[fromRow][rookToCol] = rook;
+        board[fromRow][rookCol] = null;
+
+        king.setMoved(true);
+        if (rook != null) {
+            rook.setMoved(true);
+        }
+
+        String moveNotation = toCol > fromCol ? "O-O" : "O-O-O";
+        moveHistory.add(king.getColor().charAt(0) + "-" + moveNotation);
+    }
+
+    private String applyPromotionIfNeeded(Piece piece, int toRow, String playerColor, String promotionType) {
+        if (!piece.getType().equalsIgnoreCase("Pawn")) {
+            return null;
+        }
+
+        boolean isPromotionRow = playerColor.equals("White") ? toRow == 7 : toRow == 0;
+        if (!isPromotionRow) {
+            return null;
+        }
+
+        String normalized = normalizePromotionType(promotionType);
+        piece.setType(normalized);
+        piece.setMoved(true);
+        return normalized;
+    }
+
+    private String normalizePromotionType(String promotionType) {
+        if (promotionType == null) {
+            return "Queen";
+        }
+
+        String value = promotionType.trim().toLowerCase();
+        switch (value) {
+            case "q":
+            case "queen":
+                return "Queen";
+            case "r":
+            case "rook":
+                return "Rook";
+            case "b":
+            case "bishop":
+                return "Bishop";
+            case "n":
+            case "knight":
+                return "Knight";
+            default:
+                return "Queen";
+        }
+    }
+
     /**
      * Check if the king of the specified color is in check.
      */
     private boolean isKingInCheck(String kingColor) {
+        return isKingInCheck(board, kingColor);
+    }
+
+    /**
+     * Check if the king of the specified color is in check on a given board.
+     */
+    public static boolean isKingInCheck(Piece[][] boardState, String kingColor) {
         // Find the king's position
         int kingRow = -1;
         int kingCol = -1;
         for (int row = 0; row < 8; row++) {
             for (int col = 0; col < 8; col++) {
-                Piece piece = board[row][col];
+                Piece piece = boardState[row][col];
                 if (piece != null && piece.getType().equalsIgnoreCase("King") && piece.getColor().equals(kingColor)) {
                     kingRow = row;
                     kingCol = col;
@@ -199,23 +376,123 @@ public class Board {
 
         // King not found (already captured)
         if (kingRow == -1) {
-            return false;
+            return true;
         }
 
         // Check if any enemy piece can attack the king
         String enemyColor = kingColor.equals("White") ? "Black" : "White";
+        return isSquareUnderAttack(boardState, kingRow, kingCol, enemyColor);
+    }
+
+    public static boolean isSquareUnderAttack(Piece[][] boardState, int targetRow, int targetCol, String attackerColor) {
         for (int row = 0; row < 8; row++) {
             for (int col = 0; col < 8; col++) {
-                Piece piece = board[row][col];
-                if (piece != null && piece.getColor().equals(enemyColor)) {
-                    if (piece.isLegalMove(row, col, kingRow, kingCol, board)) {
+                Piece piece = boardState[row][col];
+                if (piece == null || !piece.getColor().equals(attackerColor)) {
+                    continue;
+                }
+
+                if (piece.getType().equalsIgnoreCase("Pawn")) {
+                    int direction = piece.getColor().equals("White") ? 1 : -1;
+                    if (targetRow == row + direction && Math.abs(targetCol - col) == 1) {
                         return true;
                     }
+                    continue;
+                }
+
+                if (piece.getType().equalsIgnoreCase("King")) {
+                    int rowDiff = Math.abs(targetRow - row);
+                    int colDiff = Math.abs(targetCol - col);
+                    if (rowDiff <= 1 && colDiff <= 1 && (rowDiff + colDiff > 0)) {
+                        return true;
+                    }
+                    continue;
+                }
+
+                if (piece.isLegalMove(row, col, targetRow, targetCol, boardState)) {
+                    return true;
                 }
             }
         }
-
         return false;
+    }
+
+    /**
+     * Check if a move would leave the current player's king in check.
+     */
+    private boolean wouldLeaveKingInCheck(int fromRow, int fromCol, int toRow, int toCol, String playerColor) {
+        Piece movedPiece = board[fromRow][fromCol];
+        Piece capturedPiece = board[toRow][toCol];
+
+        board[toRow][toCol] = movedPiece;
+        board[fromRow][fromCol] = null;
+
+        boolean inCheck = isKingInCheck(playerColor);
+
+        board[fromRow][fromCol] = movedPiece;
+        board[toRow][toCol] = capturedPiece;
+
+        return inCheck;
+    }
+
+    /**
+     * Check if a move is safe (does not leave player's king in check).
+     */
+    public static boolean isMoveSafe(Piece[][] boardState, int fromRow, int fromCol, int toRow, int toCol, String playerColor) {
+        Piece movingPiece = boardState[fromRow][fromCol];
+        if (movingPiece != null && movingPiece.getType().equalsIgnoreCase("King") && fromRow == toRow && Math.abs(toCol - fromCol) == 2) {
+            return canCastleOnBoard(boardState, fromRow, fromCol, toRow, playerColor);
+        }
+
+        Piece movedPiece = boardState[fromRow][fromCol];
+        Piece capturedPiece = boardState[toRow][toCol];
+
+        boardState[toRow][toCol] = movedPiece;
+        boardState[fromRow][fromCol] = null;
+
+        boolean inCheck = isKingInCheck(boardState, playerColor);
+
+        boardState[fromRow][fromCol] = movedPiece;
+        boardState[toRow][toCol] = capturedPiece;
+
+        return !inCheck;
+    }
+
+    private static boolean canCastleOnBoard(Piece[][] boardState, int fromRow, int fromCol, int toCol, String playerColor) {
+        Piece king = boardState[fromRow][fromCol];
+        if (king == null || king.hasMoved()) {
+            return false;
+        }
+
+        if (isKingInCheck(boardState, playerColor)) {
+            return false;
+        }
+
+        int rookCol = toCol > fromCol ? 7 : 0;
+        Piece rook = boardState[fromRow][rookCol];
+        if (rook == null || !rook.getType().equalsIgnoreCase("Rook") || !rook.getColor().equals(playerColor)) {
+            return false;
+        }
+        if (rook.hasMoved()) {
+            return false;
+        }
+
+        int step = Integer.compare(rookCol, fromCol);
+        for (int col = fromCol + step; col != rookCol; col += step) {
+            if (boardState[fromRow][col] != null) {
+                return false;
+            }
+        }
+
+        String enemyColor = playerColor.equals("White") ? "Black" : "White";
+        int kingStep = Integer.compare(toCol, fromCol);
+        for (int col = fromCol + kingStep; col != toCol + kingStep; col += kingStep) {
+            if (isSquareUnderAttack(boardState, fromRow, col, enemyColor)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -296,5 +573,74 @@ public class Board {
             System.out.println("Failed to save game history: " + e.getMessage());
             return null;
         }
+    }
+
+    
+    public boolean canUndo() {
+        return !moveStates.isEmpty();
+    }
+    
+    public boolean undoLastMove() {
+        if (moveStates.isEmpty()) {
+            System.out.println("No moves to undo.");
+            return false;
+        }
+        
+        MoveState lastMove = moveStates.pop();
+        
+        if (lastMove.wasCastling) {
+            Piece king = board[lastMove.toRow][lastMove.toCol];
+            Piece rook = board[lastMove.toRow][lastMove.rookToCol];
+            
+            board[lastMove.fromRow][lastMove.fromCol] = king;
+            board[lastMove.toRow][lastMove.toCol] = null;
+            board[lastMove.fromRow][lastMove.rookFromCol] = rook;
+            board[lastMove.toRow][lastMove.rookToCol] = null;
+            
+            if (lastMove.wasFirstMove && king != null) {
+                king.setMoved(false);
+            }
+            if (rook != null) {
+                rook.setMoved(false);
+            }
+        } else {
+            Piece movedPiece = board[lastMove.toRow][lastMove.toCol];
+            
+            if (movedPiece != null && !movedPiece.getType().equals(lastMove.originalPieceType)) {
+                movedPiece.setType(lastMove.originalPieceType);
+            }
+            
+            board[lastMove.fromRow][lastMove.fromCol] = movedPiece;
+            board[lastMove.toRow][lastMove.toCol] = lastMove.capturedPiece;
+            
+            if (lastMove.wasFirstMove && movedPiece != null) {
+                movedPiece.setMoved(false);
+            }
+        }
+        
+        if (!moveHistory.isEmpty()) {
+            moveHistory.remove(moveHistory.size() - 1);
+        }
+        
+        return true;
+    }
+    
+    /**
+     * Reset the board to initial game state.
+     */
+    public void resetBoard() {
+        // Clear the board
+        for (int row = 0; row < 8; row++) {
+            for (int col = 0; col < 8; col++) {
+                board[row][col] = null;
+            }
+        }
+        
+        // Clear history and states
+        moveHistory.clear();
+        moveStates.clear();
+        
+        // Reinitialize the board
+        initializeBoard();
     }
 }

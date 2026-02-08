@@ -66,10 +66,16 @@ public class ChessGameGUI {
         
         // Buttons panel
         JPanel buttonsPanel = new JPanel();
+        JButton undoButton = new JButton("Undo");
+        undoButton.addActionListener(e -> undoMove());
+        JButton restartButton = new JButton("Restart");
+        restartButton.addActionListener(e -> restartGame());
         JButton historyButton = new JButton("Show History");
         historyButton.addActionListener(e -> showHistory());
         JButton quitButton = new JButton("Quit");
         quitButton.addActionListener(e -> quitGame());
+        buttonsPanel.add(undoButton);
+        buttonsPanel.add(restartButton);
         buttonsPanel.add(historyButton);
         buttonsPanel.add(quitButton);
         statusPanel.add(buttonsPanel, BorderLayout.EAST);
@@ -84,7 +90,13 @@ public class ChessGameGUI {
     private void handleMove(int fromRow, int fromCol, int toRow, int toCol) {
         String playerColor = (currentPlayer == player1) ? "White" : "Black";
         
-        MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, playerColor);
+        String promotionType = null;
+        Piece movingPiece = board.getPiece(fromRow, fromCol);
+        if (movingPiece != null && movingPiece.getType().equalsIgnoreCase("Pawn") && isPromotionRow(toRow, playerColor)) {
+            promotionType = promptPromotionChoice();
+        }
+
+        MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, playerColor, promotionType);
         if (result.isSuccess()) {
             moveCount++;
             
@@ -148,6 +160,48 @@ public class ChessGameGUI {
                 JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
             }
             frame.dispose();
+        }
+    }
+
+    private boolean isPromotionRow(int toRow, String playerColor) {
+        return playerColor.equals("White") ? toRow == 7 : toRow == 0;
+    }
+
+    private String promptPromotionChoice() {
+        String[] options = {"Queen", "Rook", "Bishop", "Knight"};
+        Object choice = JOptionPane.showInputDialog(
+                frame,
+                "Pawn promotion! Choose a piece:",
+                "Pawn Promotion",
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                options,
+                "Queen");
+        return choice != null ? choice.toString() : "Queen";
+    }
+    
+    private void undoMove() {
+        if (!board.canUndo()) {
+            JOptionPane.showMessageDialog(frame, "No moves to undo.", "Undo", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        
+        if (board.undoLastMove()) {
+            moveCount--;
+            switchPlayer();
+            updateStatus();
+            boardGUI.repaint();
+        }
+    }
+    
+    private void restartGame() {
+        int result = JOptionPane.showConfirmDialog(frame, "Are you sure you want to restart the game?", "Restart Game", JOptionPane.YES_NO_OPTION);
+        if (result == JOptionPane.YES_OPTION) {
+            board.resetBoard();
+            moveCount = 0;
+            currentPlayer = player1;
+            updateStatus();
+            boardGUI.repaint();
         }
     }
 }

@@ -20,7 +20,7 @@ public class ChessGame {
     public void startGame() {
         System.out.println("\n=== Chess Game Started ===");
         System.out.println(player1.getName() + " (White) vs " + player2.getName() + " (Black)");
-        System.out.println("Use coordinates 0-7 for rows and columns.");
+        System.out.println("Use coordinates 1-8 for rows and a-h for columns.");
 
         boolean gameRunning = true;
         int moveCount = 0;
@@ -29,7 +29,7 @@ public class ChessGame {
             board.displayBoard();
             String playerColor = (currentPlayer == player1) ? "White" : "Black";
             System.out.println(currentPlayer.getName() + "'s turn (" + playerColor + ") - Move #" + (moveCount + 1));
-            System.out.println("Enter move (format: fromRow fromCol toRow toCol) or 'history' to view moves, or 'quit' to exit:");
+            System.out.println("Enter move (format: fromRow fromCol toRow toCol), 'undo', 'restart', 'history', or 'quit':");
             System.out.println("Example: 1 a 3 a (moves piece from row 1, column a to row 3, column a)");
 
             String input = scanner.nextLine().trim();
@@ -41,6 +41,19 @@ public class ChessGame {
             } else if (input.equalsIgnoreCase("history")) {
                 board.displayMoveHistory();
                 continue; // Don't switch player
+            } else if (input.equalsIgnoreCase("undo")) {
+                if (board.undoLastMove()) {
+                    moveCount = Math.max(0, moveCount - 1);
+                    switchPlayer();
+                    System.out.println("Last move undone.");
+                }
+                continue;
+            } else if (input.equalsIgnoreCase("restart")) {
+                board.resetBoard();
+                currentPlayer = player1;
+                moveCount = 0;
+                System.out.println("Game restarted.");
+                continue;
             } else {
                 MoveResult result = processMove(input, playerColor);
                 if (result != null && result.isSuccess()) {
@@ -75,17 +88,28 @@ public class ChessGame {
                 return null;
             }
 
-            int fromRow = Integer.parseInt(parts[0]);
+            int fromRow = Integer.parseInt(parts[0]) - 1;  // Convert from 1-8 to 0-7
             int fromCol = convertLetterToCol(parts[1]);
-            int toRow = Integer.parseInt(parts[2]);
+            int toRow = Integer.parseInt(parts[2]) - 1;    // Convert from 1-8 to 0-7
             int toCol = convertLetterToCol(parts[3]);
 
             if (fromCol == -1 || toCol == -1) {
                 System.out.println("Invalid column. Please use letters a-h.");
                 return null;
             }
+            
+            if (fromRow < 0 || fromRow > 7 || toRow < 0 || toRow > 7) {
+                System.out.println("Invalid row. Please use rows 1-8.");
+                return null;
+            }
 
-            MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, playerColor);
+            String promotionType = null;
+            Piece movingPiece = board.getPiece(fromRow, fromCol);
+            if (movingPiece != null && movingPiece.getType().equalsIgnoreCase("Pawn") && isPromotionRow(toRow, playerColor)) {
+                promotionType = promptPromotionChoice();
+            }
+
+            MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, playerColor, promotionType);
             if (result.isSuccess()) {
                 System.out.println("Move successful!");
             }
@@ -112,5 +136,18 @@ public class ChessGame {
 
     public void switchPlayer() {
         currentPlayer = (currentPlayer == player1) ? player2 : player1;
+    }
+
+    private boolean isPromotionRow(int toRow, String playerColor) {
+        return playerColor.equals("White") ? toRow == 7 : toRow == 0;
+    }
+
+    private String promptPromotionChoice() {
+        System.out.println("Pawn promotion! Choose piece (Q, R, B, N):");
+        String choice = scanner.nextLine().trim();
+        if (choice.isEmpty()) {
+            return "Queen";
+        }
+        return choice;
     }
 }

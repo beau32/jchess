@@ -69,10 +69,11 @@ public class ainchess {
             System.out.print("Enter your name: ");
             scanner.nextLine(); // Consume the newline after the number
             String playerName = scanner.nextLine();
+            Difficulty difficulty = promptDifficultyCLI(scanner);
             
             Player humanPlayer = new Player(playerName, false);
             Player aiPlayerObj = new Player("Chess AI", true);
-            AI ai = new AI("Black");
+            AI ai = new AI("Black", difficulty);
             ChessGameAI game = new ChessGameAI(humanPlayer, aiPlayerObj, ai);
             game.startGame();
         } else if (opponent == 3) {
@@ -80,10 +81,11 @@ public class ainchess {
             System.out.print("Enter your name: ");
             scanner.nextLine(); // Consume the newline after the number
             String playerName = scanner.nextLine();
+            Difficulty difficulty = promptDifficultyCLI(scanner);
             
             Player humanPlayer = new Player(playerName, false);
             Player aiPlayerObj = new Player("Neural Network AI", true);
-            NeuralNetworkAI nnAI = new NeuralNetworkAI("Black");
+            NeuralNetworkAI nnAI = new NeuralNetworkAI("Black", difficulty);
             ChessGameNNAI game = new ChessGameNNAI(humanPlayer, aiPlayerObj, nnAI);
             game.startGame();
         }
@@ -173,24 +175,16 @@ public class ainchess {
                     launchGUIHumanVsHuman();
                     break;
                 case 2: // Human vs AI
-                    JOptionPane.showMessageDialog(null, 
-                        "AI mode is currently only available in CLI mode.\nPlease restart with: java com.bopersonal.ainchess --cli",
-                        "Not Available", JOptionPane.INFORMATION_MESSAGE);
+                    launchGUIHumanVsAI();
                     break;
                 case 3: // Neural Network AI
-                    JOptionPane.showMessageDialog(null, 
-                        "Neural Network AI mode is currently only available in CLI mode.\nPlease restart with: java com.bopersonal.ainchess --cli",
-                        "Not Available", JOptionPane.INFORMATION_MESSAGE);
+                    launchGUIHumanVsNNAI();
                     break;
                 case 4: // Host Network
-                    JOptionPane.showMessageDialog(null, 
-                        "Network mode is currently only available in CLI mode.\nPlease restart with: java com.bopersonal.ainchess --cli",
-                        "Not Available", JOptionPane.INFORMATION_MESSAGE);
+                    launchGUIHostNetwork();
                     break;
                 case 5: // Join Network
-                    JOptionPane.showMessageDialog(null, 
-                        "Network mode is currently only available in CLI mode.\nPlease restart with: java com.bopersonal.ainchess --cli",
-                        "Not Available", JOptionPane.INFORMATION_MESSAGE);
+                    launchGUIJoinNetwork();
                     break;
             }
         });
@@ -211,5 +205,148 @@ public class ainchess {
         Player player2 = new Player(player2Name, false);
         ChessGameGUI game = new ChessGameGUI(player1, player2);
         game.startGame();
+    }
+    
+    private static void launchGUIHumanVsAI() {
+        String playerName = JOptionPane.showInputDialog(null, "Enter your name:", "Player Name", JOptionPane.QUESTION_MESSAGE);
+        if (playerName == null || playerName.trim().isEmpty()) {
+            playerName = "Player";
+        }
+
+        Difficulty difficulty = promptDifficultyGUI();
+        if (difficulty == null) {
+            return;
+        }
+        
+        Player humanPlayer = new Player(playerName, false);
+        Player aiPlayerObj = new Player("Chess AI", true);
+        AI ai = new AI("Black", difficulty);
+        ChessGameGUIAI game = new ChessGameGUIAI(humanPlayer, aiPlayerObj, ai);
+        game.startGame();
+    }
+    
+    private static void launchGUIHumanVsNNAI() {
+        String playerName = JOptionPane.showInputDialog(null, "Enter your name:", "Player Name", JOptionPane.QUESTION_MESSAGE);
+        if (playerName == null || playerName.trim().isEmpty()) {
+            playerName = "Player";
+        }
+
+        Difficulty difficulty = promptDifficultyGUI();
+        if (difficulty == null) {
+            return;
+        }
+        
+        Player humanPlayer = new Player(playerName, false);
+        Player aiPlayerObj = new Player("Neural Network AI", true);
+        NeuralNetworkAI nnAI = new NeuralNetworkAI("Black", difficulty);
+        ChessGameGUIAI game = new ChessGameGUIAI(humanPlayer, aiPlayerObj, nnAI);
+        game.startGame();
+    }
+
+    private static Difficulty promptDifficultyCLI(Scanner scanner) {
+        System.out.println("Select AI difficulty:");
+        System.out.println("  1. Easy");
+        System.out.println("  2. Medium");
+        System.out.println("  3. Hard");
+        while (true) {
+            try {
+                int choice = scanner.nextInt();
+                scanner.nextLine(); // Consume trailing newline
+                if (choice == 1) return Difficulty.EASY;
+                if (choice == 2) return Difficulty.MEDIUM;
+                if (choice == 3) return Difficulty.HARD;
+            } catch (InputMismatchException e) {
+                scanner.next(); // Clear invalid input
+            }
+            System.out.println("Invalid input. Please enter 1-3.");
+        }
+    }
+
+    private static Difficulty promptDifficultyGUI() {
+        String[] options = {"Easy", "Medium", "Hard"};
+        String choice = (String) JOptionPane.showInputDialog(
+            null,
+            "Select AI difficulty:",
+            "Difficulty",
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            options,
+            options[1]
+        );
+
+        if (choice == null) {
+            return null;
+        }
+
+        switch (choice) {
+            case "Easy":
+                return Difficulty.EASY;
+            case "Medium":
+                return Difficulty.MEDIUM;
+            case "Hard":
+                return Difficulty.HARD;
+            default:
+                return Difficulty.MEDIUM;
+        }
+    }
+    
+    private static void launchGUIHostNetwork() {
+        try {
+            String name = JOptionPane.showInputDialog(null, "Enter your name:", "Host Name", JOptionPane.QUESTION_MESSAGE);
+            if (name == null || name.trim().isEmpty()) {
+                name = "Host";
+            }
+            
+            String portStr = JOptionPane.showInputDialog(null, "Enter port to host on:", "Port", JOptionPane.QUESTION_MESSAGE);
+            int port = 5000;
+            if (portStr != null && !portStr.trim().isEmpty()) {
+                try {
+                    port = Integer.parseInt(portStr);
+                } catch (NumberFormatException e) {
+                    JOptionPane.showMessageDialog(null, "Invalid port. Using default 5000.", "Warning", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+            
+            JOptionPane.showMessageDialog(null, "Waiting for opponent to connect on port " + port + "...", "Waiting", JOptionPane.INFORMATION_MESSAGE);
+            
+            NetworkServer server = new NetworkServer(port);
+            Socket clientSock = server.accept();
+            NetworkedChessGameGUI netGame = new NetworkedChessGameGUI(clientSock, true, name);
+            netGame.start();
+            server.close();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null, "Network error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private static void launchGUIJoinNetwork() {
+        try {
+            String name = JOptionPane.showInputDialog(null, "Enter your name:", "Player Name", JOptionPane.QUESTION_MESSAGE);
+            if (name == null || name.trim().isEmpty()) {
+                name = "Player";
+            }
+            
+            String host = JOptionPane.showInputDialog(null, "Enter host address:", "Host Address", JOptionPane.QUESTION_MESSAGE);
+            if (host == null || host.trim().isEmpty()) {
+                JOptionPane.showMessageDialog(null, "Host address is required.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            String portStr = JOptionPane.showInputDialog(null, "Enter port:", "Port", JOptionPane.QUESTION_MESSAGE);
+            int port = 5000;
+            if (portStr != null && !portStr.trim().isEmpty()) {
+                try {
+                    port = Integer.parseInt(portStr);
+                } catch (NumberFormatException e) {
+                    JOptionPane.showMessageDialog(null, "Invalid port. Using default 5000.", "Warning", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+            
+            Socket sock = NetworkClient.connect(host, port);
+            NetworkedChessGameGUI netGame = new NetworkedChessGameGUI(sock, false, name);
+            netGame.start();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null, "Network error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }

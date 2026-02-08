@@ -14,6 +14,7 @@ import javax.swing.JPanel;
 
 public class ChessBoardGUI extends JPanel {
     private static final int CELL_SIZE = 80;
+    private static final int MARGIN = 25; // Space for row/column labels
     private static final Color LIGHT_SQUARE = new Color(240, 217, 181);
     private static final Color DARK_SQUARE = new Color(181, 136, 99);
     private static final Color SELECTED_COLOR = new Color(130, 151, 105, 180);
@@ -43,7 +44,7 @@ public class ChessBoardGUI extends JPanel {
     
     public ChessBoardGUI(Board board) {
         this.board = board;
-        setPreferredSize(new Dimension(CELL_SIZE * 8, CELL_SIZE * 8));
+        setPreferredSize(new Dimension(CELL_SIZE * 8 + MARGIN * 2, CELL_SIZE * 8 + MARGIN * 2));
         setBackground(Color.WHITE);
         
         addMouseListener(new MouseAdapter() {
@@ -59,8 +60,12 @@ public class ChessBoardGUI extends JPanel {
     }
     
     private void handleClick(int x, int y) {
-        int col = x / CELL_SIZE;
-        int row = 7 - (y / CELL_SIZE); // Flip Y coordinate
+        // Adjust for margins
+        int adjustedX = x - MARGIN;
+        int adjustedY = y - MARGIN;
+        
+        int col = adjustedX / CELL_SIZE;
+        int row = 7 - (adjustedY / CELL_SIZE); // Flip Y coordinate
         
         if (col < 0 || col > 7 || row < 0 || row > 7) return;
         
@@ -99,11 +104,11 @@ public class ChessBoardGUI extends JPanel {
         // Draw board squares
         for (int row = 0; row < 8; row++) {
             for (int col = 0; col < 8; col++) {
-                int x = col * CELL_SIZE;
-                int y = (7 - row) * CELL_SIZE; // Flip Y coordinate
+                int x = MARGIN + col * CELL_SIZE;
+                int y = MARGIN + (7 - row) * CELL_SIZE; // Flip Y coordinate
                 
                 // Determine square color
-                boolean isLight = (row + col) % 2 == 0;
+                boolean isLight = (row + col) % 2 != 0;
                 g2d.setColor(isLight ? LIGHT_SQUARE : DARK_SQUARE);
                 g2d.fillRect(x, y, CELL_SIZE, CELL_SIZE);
                 
@@ -119,11 +124,11 @@ public class ChessBoardGUI extends JPanel {
                     String symbol = getPieceSymbol(piece);
                     g2d.setFont(new Font("Serif", Font.PLAIN, 60));
                     
-                    // White pieces: black text, Black pieces: white text
+                    // White pieces: white text, Black pieces: black text
                     if (piece.getColor().equals("White")) {
-                        g2d.setColor(Color.BLACK);
-                    } else {
                         g2d.setColor(Color.WHITE);
+                    } else {
+                        g2d.setColor(Color.BLACK);
                     }
                     
                     FontMetrics fm = g2d.getFontMetrics();
@@ -138,16 +143,21 @@ public class ChessBoardGUI extends JPanel {
         }
         
         // Draw board coordinates
-        g2d.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        g2d.setColor(Color.DARK_GRAY);
+        g2d.setFont(new Font("SansSerif", Font.BOLD, 14));
+        g2d.setColor(new Color(60, 60, 60));
         for (int i = 0; i < 8; i++) {
-            // Column letters
+            // Column letters (a-h) at bottom
             String colLabel = String.valueOf((char) ('a' + i));
-            g2d.drawString(colLabel, i * CELL_SIZE + CELL_SIZE / 2 - 4, CELL_SIZE * 8 + 15);
+            FontMetrics fm = g2d.getFontMetrics();
+            int textWidth = fm.stringWidth(colLabel);
+            g2d.drawString(colLabel, MARGIN + i * CELL_SIZE + CELL_SIZE / 2 - textWidth / 2, 
+                          MARGIN + CELL_SIZE * 8 + 18);
             
-            // Row numbers
-            String rowLabel = String.valueOf(i);
-            g2d.drawString(rowLabel, -15, (7 - i) * CELL_SIZE + CELL_SIZE / 2 + 5);
+            // Row numbers (1-8) on left side
+            String rowLabel = String.valueOf(i + 1);
+            textWidth = fm.stringWidth(rowLabel);
+            g2d.drawString(rowLabel, MARGIN - textWidth - 8, 
+                          MARGIN + (7 - i) * CELL_SIZE + CELL_SIZE / 2 + 5);
         }
     }
     
