@@ -104,13 +104,7 @@ public class ChessGameGUI {
             if (result.isKingCaptured()) {
                 boardGUI.repaint();
                 String message = currentPlayer.getName() + " (" + playerColor + ") wins by capturing the king!\n\n*** CHECKMATE! ***";
-                JOptionPane.showMessageDialog(frame, message, "Game Over", JOptionPane.INFORMATION_MESSAGE);
-                showHistory();
-                String savedFile = board.saveHistoryToFile(player1.getName(), player2.getName());
-                if (savedFile != null) {
-                    JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
-                }
-                frame.dispose();
+                handleGameOver(message);
             } else {
                 // Check if opponent is in check
                 if (result.isOpponentInCheck()) {
@@ -202,6 +196,26 @@ public class ChessGameGUI {
             currentPlayer = player1;
             updateStatus();
             boardGUI.repaint();
+        }
+    }
+
+    private void handleGameOver(String message) {
+        JOptionPane.showMessageDialog(frame, message, "Game Over", JOptionPane.INFORMATION_MESSAGE);
+        showHistory();
+        String savedFile = board.saveHistoryToFile(player1.getName(), player2.getName());
+        if (savedFile != null) {
+            JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
+        }
+
+        int result = JOptionPane.showConfirmDialog(frame, "Play again?", "Restart Game", JOptionPane.YES_NO_OPTION);
+        if (result == JOptionPane.YES_OPTION) {
+            board.resetBoard();
+            moveCount = 0;
+            currentPlayer = player1;
+            updateStatus();
+            boardGUI.repaint();
+        } else {
+            frame.dispose();
         }
     }
 }

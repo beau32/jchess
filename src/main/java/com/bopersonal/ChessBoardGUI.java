@@ -61,16 +61,21 @@ public class ChessBoardGUI extends JPanel {
     
     private void handleClick(int x, int y) {
         // Adjust for margins
-        int adjustedX = x - MARGIN;
-        int adjustedY = y - MARGIN;
+        int boardX = x - MARGIN;
+        int boardY = y - MARGIN;
         
-        int col = adjustedX / CELL_SIZE;
-        int row = 7 - (adjustedY / CELL_SIZE); // Flip Y coordinate
+        // Check if click is within the board area (entire 8x8 grid)
+        if (boardX < 0 || boardX >= CELL_SIZE * 8 || 
+            boardY < 0 || boardY >= CELL_SIZE * 8) {
+            return;
+        }
         
-        if (col < 0 || col > 7 || row < 0 || row > 7) return;
+        // Calculate which square was clicked (dividing by CELL_SIZE maps entire square to one index)
+        int col = boardX / CELL_SIZE;
+        int row = 7 - (boardY / CELL_SIZE); // Flip Y coordinate to match board notation
         
         if (selectedRow == -1) {
-            // First click - select piece
+            // First click - select a piece from anywhere in the square
             Piece piece = board.getPiece(row, col);
             if (piece != null) {
                 selectedRow = row;
@@ -78,10 +83,12 @@ public class ChessBoardGUI extends JPanel {
                 repaint();
             }
         } else {
-            // Second click - attempt move
+            // Second click - attempt move to destination square (clicking anywhere in square registers move)
             if (moveListener != null) {
                 moveListener.onMoveAttempted(selectedRow, selectedCol, row, col);
             }
+            
+            // Clear selection after move attempt
             selectedRow = -1;
             selectedCol = -1;
             repaint();

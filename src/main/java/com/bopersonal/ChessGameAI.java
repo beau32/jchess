@@ -23,81 +23,101 @@ public class ChessGameAI {
     }
 
     public void startGame() {
-        System.out.println("\n=== Chess Game Started ===");
-        System.out.println(player1.getName() + " (White) vs " + player2.getName() + " (Black)");
-        System.out.println("Use coordinates 1-8 for rows and a-h for columns (e.g., 1 a 3 a)");
+        boolean playAgain = true;
+        while (playAgain) {
+            board.resetBoard();
+            currentPlayer = player1;
+            int moveCount = 0;
 
-        boolean gameRunning = true;
-        int moveCount = 0;
+            System.out.println("\n=== Chess Game Started ===");
+            System.out.println(player1.getName() + " (White) vs " + player2.getName() + " (Black)");
+            System.out.println("Use coordinates 1-8 for rows and a-h for columns (e.g., 1 a 3 a)");
 
-        while (gameRunning) {
-            board.displayBoard();
-            String playerColor = (currentPlayer == player1) ? "White" : "Black";
-            System.out.println(currentPlayer.getName() + "'s turn (" + playerColor + ") - Move #" + (moveCount + 1));
+            boolean gameRunning = true;
+            while (gameRunning) {
+                board.displayBoard();
+                String playerColor = (currentPlayer == player1) ? "White" : "Black";
+                System.out.println(currentPlayer.getName() + "'s turn (" + playerColor + ") - Move #" + (moveCount + 1));
 
-            MoveResult result = null;
-            
-            if (currentPlayer.isAI()) {
-                // AI's turn
-                System.out.println("AI is thinking...");
-                result = makeAIMove();
-            } else {
-                // Human's turn
-                System.out.println("Enter move (format: fromRow fromCol toRow toCol), 'undo', 'restart', 'history', or 'quit':");
-                System.out.println("Example: 1 a 3 a (moves piece from row 1, column a to row 3, column a)");
-
-                String input = scanner.nextLine().trim();
-                if (input.equalsIgnoreCase("quit")) {
-                    System.out.println("Game ended. Thank you for playing!");
-                    board.displayMoveHistory();
-                    board.saveHistoryToFile(player1.getName(), player2.getName());
-                    gameRunning = false;
-                } else if (input.equalsIgnoreCase("history")) {
-                    board.displayMoveHistory();
-                    continue; // Don't switch player
-                } else if (input.equalsIgnoreCase("undo")) {
-                    if (board.undoLastMove()) {
-                        moveCount = Math.max(0, moveCount - 1);
-                        if (board.canUndo()) {
-                            board.undoLastMove();
-                            moveCount = Math.max(0, moveCount - 1);
-                        }
-                        currentPlayer = player1;
-                        System.out.println("Last moves undone.");
-                    }
-                    continue;
-                } else if (input.equalsIgnoreCase("restart")) {
-                    board.resetBoard();
-                    currentPlayer = player1;
-                    moveCount = 0;
-                    System.out.println("Game restarted.");
-                    continue;
-                } else {
-                    result = processMove(input, playerColor);
-                }
-            }
-
-            if (result != null && result.isSuccess()) {
-                moveCount++;
+                MoveResult result = null;
                 
-                // Check if king was captured (game over)
-                if (result.isKingCaptured()) {
-                    board.displayBoard();
-                    System.out.println("\n*** CHECKMATE! ***");
-                    System.out.println(currentPlayer.getName() + " (" + playerColor + ") wins by capturing the king!");
-                    board.displayMoveHistory();
-                    board.saveHistoryToFile(player1.getName(), player2.getName());
-                    gameRunning = false;
-                } else {
-                    // Check if opponent is in check
-                    if (result.isOpponentInCheck()) {
-                        String opponentColor = playerColor.equals("White") ? "Black" : "White";
-                        System.out.println("\n*** CHECK! *** " + opponentColor + " king is under attack!");
+                if (currentPlayer.isAI()) {
+                    // AI's turn
+                    System.out.println("AI is thinking...");
+                    result = makeAIMove();
+                    if (result == null) {
+                        System.out.println("Checkmate or stalemate! Game Over.");
+                        board.displayMoveHistory();
+                        board.saveHistoryToFile(player1.getName(), player2.getName());
+                        gameRunning = false;
+                        continue;
                     }
-                    switchPlayer();
+                } else {
+                    // Human's turn
+                    System.out.println("Enter move (format: fromRow fromCol toRow toCol), 'undo', 'restart', 'history', or 'quit':");
+                    System.out.println("Example: 1 a 3 a (moves piece from row 1, column a to row 3, column a)");
+
+                    String input = scanner.nextLine().trim();
+                    if (input.equalsIgnoreCase("quit")) {
+                        System.out.println("Game ended. Thank you for playing!");
+                        board.displayMoveHistory();
+                        board.saveHistoryToFile(player1.getName(), player2.getName());
+                        gameRunning = false;
+                    } else if (input.equalsIgnoreCase("history")) {
+                        board.displayMoveHistory();
+                        continue; // Don't switch player
+                    } else if (input.equalsIgnoreCase("undo")) {
+                        if (board.undoLastMove()) {
+                            moveCount = Math.max(0, moveCount - 1);
+                            if (board.canUndo()) {
+                                board.undoLastMove();
+                                moveCount = Math.max(0, moveCount - 1);
+                            }
+                            currentPlayer = player1;
+                            System.out.println("Last moves undone.");
+                        }
+                        continue;
+                    } else if (input.equalsIgnoreCase("restart")) {
+                        board.resetBoard();
+                        currentPlayer = player1;
+                        moveCount = 0;
+                        System.out.println("Game restarted.");
+                        continue;
+                    } else {
+                        result = processMove(input, playerColor);
+                    }
+                }
+
+                if (result != null && result.isSuccess()) {
+                    moveCount++;
+                    
+                    // Check if king was captured (game over)
+                    if (result.isKingCaptured()) {
+                        board.displayBoard();
+                        System.out.println("\n*** CHECKMATE! ***");
+                        System.out.println(currentPlayer.getName() + " (" + playerColor + ") wins by capturing the king!");
+                        board.displayMoveHistory();
+                        board.saveHistoryToFile(player1.getName(), player2.getName());
+                        gameRunning = false;
+                    } else {
+                        // Check if opponent is in check
+                        if (result.isOpponentInCheck()) {
+                            String opponentColor = playerColor.equals("White") ? "Black" : "White";
+                            System.out.println("\n*** CHECK! *** " + opponentColor + " king is under attack!");
+                        }
+                        switchPlayer();
+                    }
                 }
             }
+
+            playAgain = promptRestart();
         }
+    }
+
+    private boolean promptRestart() {
+        System.out.println("Play again? (y/n)");
+        String choice = scanner.nextLine().trim().toLowerCase();
+        return choice.equals("y") || choice.equals("yes");
     }
 
     private MoveResult makeAIMove() {
