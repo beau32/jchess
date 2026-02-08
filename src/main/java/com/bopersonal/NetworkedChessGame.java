@@ -19,6 +19,7 @@ public class NetworkedChessGame {
     private PrintWriter out;
     private Scanner scanner;
     private volatile boolean running;
+    private volatile boolean disconnected;
 
     public NetworkedChessGame(Socket socket, boolean isHost, String localName) throws IOException {
         this.socket = socket;
@@ -47,6 +48,7 @@ public class NetworkedChessGame {
         System.out.println(localName + " (" + localColor + ") vs " + remoteName + " (" + remoteColor + ")");
         System.out.println("Use coordinates 1-8 for rows and a-h for columns.");
         running = true;
+        disconnected = false;
 
         Thread listenerThread = new Thread(this::listenForMessages, "NetworkListener");
         listenerThread.setDaemon(true);
@@ -146,6 +148,10 @@ public class NetworkedChessGame {
             }
         }
 
+        if (disconnected) {
+            return;
+        }
+
         System.out.println("\n=== Move History ===");
         session.getBoard().displayMoveHistory();
         session.getBoard().saveHistoryToFile(localName, remoteName);
@@ -158,13 +164,10 @@ public class NetworkedChessGame {
                 String line = in.readLine();
                 if (line == null) {
                     if (isHost) {
-                        System.out.println("[Network] Opponent disconnected.");
+                        handleDisconnect("[Network] Opponent disconnected.");
                     } else {
-                        System.out.println("[Network] Host disconnected.");
+                        handleDisconnect("[Network] Host disconnected.");
                     }
-                    running = false;
-                    // Close scanner to interrupt main thread's input waiting
-                    scanner.close();
                     break;
                 }
                 if (line.equalsIgnoreCase("QUIT")) {
@@ -206,14 +209,27 @@ public class NetworkedChessGame {
                 }
             } catch (IOException e) {
                 if (running) {
-                    System.out.println("[Network] Connection lost: " + e.getMessage());
-                    if (isHost) System.out.println("[Network] Opponent connection dropped.");
-                    else System.out.println("[Network] Host connection dropped.");
+                    String message = "[Network] Connection lost: " + e.getMessage();
+                    if (isHost) {
+                        handleDisconnect(message + "\n[Network] Opponent connection dropped.");
+                    } else {
+                        handleDisconnect(message + "\n[Network] Host connection dropped.");
+                    }
+                } else {
+                    running = false;
                 }
-                running = false;
                 break;
             }
         }
+    }
+
+    private void handleDisconnect(String message) {
+        System.out.println(message);
+        disconnected = true;
+        running = false;
+        try { socket.close(); } catch (IOException e) { }
+        // Close scanner to interrupt main thread's input waiting
+        try { scanner.close(); } catch (IllegalStateException e) { }
     }
 
     private MoveResult processMove(String input, String playerColor) {
