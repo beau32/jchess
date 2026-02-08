@@ -83,6 +83,7 @@ A comprehensive Java-based chess game featuring multiple game modes, AI opponent
 - Java 21 or higher
 - Maven (for building with `mvn`)
 - Stockfish chess engine binary (for Stockfish game mode - optional)
+- Install Stockfish from https://stockfishchess.org/download/ and place the binary at `src/main/resources/engines/stockfish.exe` (or update the path used by the app).
 
 ### Build
 
