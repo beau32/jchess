@@ -6,6 +6,7 @@
 # Large binary files
 src/main/resources/engines/stockfish.exe
 stockfish/*.exe
+stockfish/
 
 # IDEA / VSCode
 .idea/
