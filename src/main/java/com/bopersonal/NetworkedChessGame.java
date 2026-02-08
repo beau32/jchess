@@ -65,7 +65,16 @@ public class NetworkedChessGame {
                 System.out.println("Waiting for opponent's move... You can type /message, 'history', or 'quit':");
             }
 
-            String input = scanner.nextLine().trim();
+            String input;
+            try {
+                input = scanner.nextLine().trim();
+            } catch (IllegalStateException e) {
+                // Scanner was closed (likely due to disconnection detected by listener thread)
+                if (!running) {
+                    break;
+                }
+                throw e;
+            }
             if (!running) {
                 break;
             }
@@ -154,6 +163,8 @@ public class NetworkedChessGame {
                         System.out.println("[Network] Host disconnected.");
                     }
                     running = false;
+                    // Close scanner to interrupt main thread's input waiting
+                    scanner.close();
                     break;
                 }
                 if (line.equalsIgnoreCase("QUIT")) {
