@@ -138,7 +138,7 @@ public class Board {
 
         // Check if there is a piece at the source position
         if (board[fromRow][fromCol] == null) {
-            System.out.println("Error: No piece at position [" + fromRow + convertColToLetter(fromCol) + "].");
+            System.out.println("Error: No piece at position " + formatSquare(fromRow, fromCol) + ".");
             return new MoveResult(false, false, false, null, null);
         }
 
@@ -211,9 +211,7 @@ public class Board {
             String promotionApplied = applyPromotionIfNeeded(piece, toRow, playerColor, promotionType);
 
             // Record the move using algebraic notation
-            String fromCol_Letter = convertColToLetter(fromCol);
-            String toCol_Letter = convertColToLetter(toCol);
-            String moveNotation = playerColor.charAt(0) + "-" + piece.getType() + " from [" + fromRow + fromCol_Letter + "] to [" + toRow + toCol_Letter + "]";
+            String moveNotation = playerColor.charAt(0) + "-" + piece.getType() + " from " + formatSquare(fromRow, fromCol) + " to " + formatSquare(toRow, toCol);
             if (!capturedPiece.equals("none")) {
                 moveNotation += " (captured " + capturedPiece + ")";
             }
