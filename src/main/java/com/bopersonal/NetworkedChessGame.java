@@ -104,7 +104,8 @@ public class NetworkedChessGame {
                     System.out.println("[Chat] You: " + chatMessage);
                 }
                 continue;
-            } else if (!localTurn) {
+            } else if (!currentColor.equals(localColor)) { 
+                // Re-check turn status (may have changed due to listener thread)
                 System.out.println("Not your turn. Use /message to chat while waiting.");
                 continue;
             } else {
