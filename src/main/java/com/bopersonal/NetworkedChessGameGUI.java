@@ -169,7 +169,8 @@ public class NetworkedChessGameGUI {
         
         MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, localColor, promotionType);
         if (result.isSuccess()) {
-            String moveStr = fromRow + " " + convertColToLetter(fromCol) + " " + toRow + " " + convertColToLetter(toCol);
+            // Convert 0-7 indices to 1-8 for network transmission
+            String moveStr = (fromRow + 1) + " " + convertColToLetter(fromCol) + " " + (toRow + 1) + " " + convertColToLetter(toCol);
             out.println("MOVE " + moveStr);
             if (out.checkError()) {
                 appendChat("Failed to send move — connection may have dropped.", true);
