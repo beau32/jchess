@@ -19,6 +19,7 @@ public class ChessGame {
 
     public void startGame() {
         boolean playAgain = true;
+        boolean quitRequested = false;
         while (playAgain) {
             board.resetBoard();
             currentPlayer = player1;
@@ -42,6 +43,7 @@ public class ChessGame {
                     board.displayMoveHistory();
                     board.saveHistoryToFile(player1.getName(), player2.getName());
                     gameRunning = false;
+                    quitRequested = true;
                 } else if (input.equalsIgnoreCase("history")) {
                     board.displayMoveHistory();
                     continue; // Don't switch player
@@ -72,17 +74,36 @@ public class ChessGame {
                             board.saveHistoryToFile(player1.getName(), player2.getName());
                             gameRunning = false;
                         } else {
-                            // Check if opponent is in check
-                            if (result.isOpponentInCheck()) {
-                                String opponentColor = playerColor.equals("White") ? "Black" : "White";
+                            Player winningPlayer = currentPlayer;
+                            switchPlayer();
+                            String opponentColor = playerColor.equals("White") ? "Black" : "White";
+                            
+                            // Check for checkmate or stalemate
+                            if (board.isCheckmate(opponentColor)) {
+                                board.displayBoard();
+                                System.out.println("\n*** CHECKMATE! ***");
+                                System.out.println(currentPlayer.getName() + " (" + opponentColor + ") has no legal moves and is in check!");
+                                System.out.println(winningPlayer.getName() + " wins!");
+                                board.displayMoveHistory();
+                                board.saveHistoryToFile(player1.getName(), player2.getName());
+                                gameRunning = false;
+                            } else if (board.isStalemate(opponentColor)) {
+                                board.displayBoard();
+                                System.out.println("\n*** STALEMATE! ***");
+                                System.out.println("Game is a draw. " + currentPlayer.getName() + " has no legal moves but is not in check.");
+                                board.displayMoveHistory();
+                                board.saveHistoryToFile(player1.getName(), player2.getName());
+                                gameRunning = false;
+                            } else if (result.isOpponentInCheck()) {
                                 System.out.println("\n*** CHECK! *** " + opponentColor + " king is under attack!");
                             }
-                            switchPlayer();
                         }
                     }
                 }
             }
-
+            if (quitRequested) {
+                break;
+            }
             playAgain = promptRestart();
         }
     }

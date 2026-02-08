@@ -22,13 +22,21 @@ public class ChessGameGUI {
     private ChessBoardGUI boardGUI;
     private JFrame frame;
     private JLabel statusLabel;
+    private JLabel timerLabel;
     private int moveCount = 0;
+    private GameTimer gameTimer;
+    private volatile boolean gameRunning = true;
     
     public ChessGameGUI(Player player1, Player player2) {
         this.player1 = player1;
         this.player2 = player2;
         this.currentPlayer = player1;
         this.board = new Board();
+        this.gameTimer = null;
+    }
+    
+    public void setTimer(GameTimer timer) {
+        this.gameTimer = timer;
     }
     
     public void startGame() {
@@ -64,8 +72,17 @@ public class ChessGameGUI {
         statusLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
         statusPanel.add(statusLabel, BorderLayout.WEST);
         
-        // Buttons panel
-        JPanel buttonsPanel = new JPanel();
+        // Timer label
+        timerLabel = new JLabel();
+        timerLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        if (gameTimer != null) {
+            timerLabel.setText(player1.getName() + " (W): " + gameTimer.getFormattedWhiteTime() + "  |  " + 
+                             player2.getName() + " (B): " + gameTimer.getFormattedBlackTime());
+        }
+        
+        // Buttons panel with timer on the left
+        JPanel buttonsPanel = new JPanel(new BorderLayout());
+        JPanel actionButtonsPanel = new JPanel();
         JButton undoButton = new JButton("Undo");
         undoButton.addActionListener(e -> undoMove());
         JButton restartButton = new JButton("Restart");
@@ -74,17 +91,73 @@ public class ChessGameGUI {
         historyButton.addActionListener(e -> showHistory());
         JButton quitButton = new JButton("Quit");
         quitButton.addActionListener(e -> quitGame());
-        buttonsPanel.add(undoButton);
-        buttonsPanel.add(restartButton);
-        buttonsPanel.add(historyButton);
-        buttonsPanel.add(quitButton);
+        actionButtonsPanel.add(undoButton);
+        actionButtonsPanel.add(restartButton);
+        actionButtonsPanel.add(historyButton);
+        actionButtonsPanel.add(quitButton);
+        if (gameTimer != null) {
+            buttonsPanel.add(timerLabel, BorderLayout.WEST);
+        }
+        buttonsPanel.add(actionButtonsPanel, BorderLayout.CENTER);
         statusPanel.add(buttonsPanel, BorderLayout.EAST);
         
         frame.add(statusPanel, BorderLayout.SOUTH);
         
         frame.pack();
+        // Increase window width by 20%
+        Dimension currentSize = frame.getSize();
+        frame.setSize((int)(currentSize.width * 1.2), currentSize.height);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+        
+        // Start timer and update thread
+        if (gameTimer != null) {
+            gameTimer.start();
+            gameTimer.switchPlayer(true); // White starts
+            startTimerUpdateThread();
+        }
+    }
+    
+    private void startTimerUpdateThread() {
+        new Thread(() -> {
+            while (gameRunning) {
+                SwingUtilities.invokeLater(() -> {
+                    if (gameTimer != null && timerLabel != null) {
+                        timerLabel.setText(player1.getName() + " (W): " + gameTimer.getFormattedWhiteTime() + "  |  " + 
+                                         player2.getName() + " (B): " + gameTimer.getFormattedBlackTime());
+                        
+                        // Check for time expiry
+                        if (gameTimer.isWhiteOutOfTime() || gameTimer.isBlackOutOfTime()) {
+                            handleTimeExpiry();
+                        }
+                    }
+                });
+                try {
+                    Thread.sleep(100); // Update every 100ms
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }, "Timer-Update-Thread").start();
+    }
+    
+    private void handleTimeExpiry() {
+        gameRunning = false;
+        if (gameTimer == null) return;
+        
+        String winner;
+        String loser;
+        if (gameTimer.isWhiteOutOfTime()) {
+            winner = player2.getName();
+            loser = player1.getName();
+        } else {
+            winner = player1.getName();
+            loser = player2.getName();
+        }
+        
+        String message = "Time expired!\n\n" + loser + " is out of time.\n" + winner + " wins!";
+        handleGameOver(message);
     }
     
     private void handleMove(int fromRow, int fromCol, int toRow, int toCol) {
@@ -106,14 +179,27 @@ public class ChessGameGUI {
                 String message = currentPlayer.getName() + " (" + playerColor + ") wins by capturing the king!\n\n*** CHECKMATE! ***";
                 handleGameOver(message);
             } else {
-                // Check if opponent is in check
-                if (result.isOpponentInCheck()) {
-                    String opponentColor = playerColor.equals("White") ? "Black" : "White";
-                    JOptionPane.showMessageDialog(frame, "CHECK! " + opponentColor + " king is under attack!", "Check", JOptionPane.WARNING_MESSAGE);
-                }
+                Player winningPlayer = currentPlayer;  // Remember who made the winning move
                 switchPlayer();
-                updateStatus();
-                boardGUI.repaint();
+                String opponentColor = playerColor.equals("White") ? "Black" : "White";
+                
+                // Check for checkmate or stalemate
+                if (board.isCheckmate(opponentColor)) {
+                    boardGUI.repaint();
+                    String message = "*** CHECKMATE! ***\n\n" + currentPlayer.getName() + " (" + opponentColor + ") has no legal moves and is in check!\n" + winningPlayer.getName() + " wins!";
+                    handleGameOver(message);
+                } else if (board.isStalemate(opponentColor)) {
+                    boardGUI.repaint();
+                    String message = "*** STALEMATE! ***\n\nGame is a draw. " + currentPlayer.getName() + " has no legal moves but is not in check.";
+                    handleGameOver(message);
+                } else {
+                    // Check if opponent is in check
+                    if (result.isOpponentInCheck()) {
+                        JOptionPane.showMessageDialog(frame, "CHECK! " + opponentColor + " king is under attack!", "Check", JOptionPane.WARNING_MESSAGE);
+                    }
+                    updateStatus();
+                    boardGUI.repaint();
+                }
             }
         } else {
             boardGUI.clearSelection();
@@ -123,6 +209,10 @@ public class ChessGameGUI {
     
     private void switchPlayer() {
         currentPlayer = (currentPlayer == player1) ? player2 : player1;
+        if (gameTimer != null) {
+            boolean isWhiteActive = (currentPlayer == player1);
+            gameTimer.switchPlayer(isWhiteActive);
+        }
     }
     
     private void updateStatus() {
@@ -154,6 +244,7 @@ public class ChessGameGUI {
                 JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
             }
             frame.dispose();
+            System.exit(0);
         }
     }
 

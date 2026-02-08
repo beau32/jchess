@@ -139,8 +139,9 @@ public class NetworkedChessGameGUI {
         
         frame.add(chatPanel, BorderLayout.EAST);
         
-        frame.pack();
-        frame.setLocationRelativeTo(null);
+        frame.pack();        // Increase window width by 20%
+        Dimension currentSize = frame.getSize();
+        frame.setSize((int)(currentSize.width * 1.2), currentSize.height);        frame.setLocationRelativeTo(null);
         frame.setVisible(true);
         
         updateStatus();
@@ -391,6 +392,7 @@ public class NetworkedChessGameGUI {
             }
             running = false;
             frame.dispose();
+            System.exit(0);
         }
     }
     

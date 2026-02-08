@@ -98,6 +98,22 @@ public class StockfishEngine implements AutoCloseable {
                 return 5;
             case HARD:
                 return 20;
+            case STOCKFISH_LEVEL_1:
+                return 2;
+            case STOCKFISH_LEVEL_2:
+                return 5;
+            case STOCKFISH_LEVEL_3:
+                return 8;
+            case STOCKFISH_LEVEL_4:
+                return 11;
+            case STOCKFISH_LEVEL_5:
+                return 14;
+            case STOCKFISH_LEVEL_6:
+                return 17;
+            case STOCKFISH_LEVEL_7:
+                return 19;
+            case STOCKFISH_LEVEL_8:
+                return 20;
             case MEDIUM:
             default:
                 return 10;
@@ -110,6 +126,22 @@ public class StockfishEngine implements AutoCloseable {
                 return 6;
             case HARD:
                 return 15;
+            case STOCKFISH_LEVEL_1:
+                return 4;
+            case STOCKFISH_LEVEL_2:
+                return 6;
+            case STOCKFISH_LEVEL_3:
+                return 8;
+            case STOCKFISH_LEVEL_4:
+                return 10;
+            case STOCKFISH_LEVEL_5:
+                return 12;
+            case STOCKFISH_LEVEL_6:
+                return 14;
+            case STOCKFISH_LEVEL_7:
+                return 15;
+            case STOCKFISH_LEVEL_8:
+                return 20;
             case MEDIUM:
             default:
                 return 10;

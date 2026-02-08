@@ -22,6 +22,7 @@ public class ChessGameStockfish {
 
     public void startGame() {
         boolean playAgain = true;
+        boolean quitRequested = false;
         try {
             while (playAgain) {
                 board.resetBoard();
@@ -45,7 +46,16 @@ public class ChessGameStockfish {
                         System.out.println("Stockfish is thinking...");
                         result = makeEngineMove(moveCount);
                         if (result == null) {
-                            System.out.println("Checkmate or stalemate! Game Over.");
+                            // Check for checkmate or stalemate
+                            if (board.isCheckmate(playerColor)) {
+                                System.out.println("\n*** CHECKMATE! ***");
+                                System.out.println(currentPlayer.getName() + " has no legal moves and is in check!");
+                                System.out.println(player1.getName() + " wins!");
+                            } else if (board.isStalemate(playerColor)) {
+                                System.out.println("\n*** STALEMATE! ***");
+                                System.out.println("Game is a draw. " + currentPlayer.getName() + " has no legal moves but is not in check.");
+                            }
+                            board.displayBoard();
                             board.displayMoveHistory();
                             board.saveHistoryToFile(player1.getName(), player2.getName());
                             gameRunning = false;
@@ -61,6 +71,7 @@ public class ChessGameStockfish {
                             board.displayMoveHistory();
                             board.saveHistoryToFile(player1.getName(), player2.getName());
                             gameRunning = false;
+                            quitRequested = true;
                         } else if (input.equalsIgnoreCase("history")) {
                             board.displayMoveHistory();
                             continue;
@@ -98,15 +109,35 @@ public class ChessGameStockfish {
                             board.saveHistoryToFile(player1.getName(), player2.getName());
                             gameRunning = false;
                         } else {
-                            if (result.isOpponentInCheck()) {
-                                String opponentColor = playerColor.equals("White") ? "Black" : "White";
+                            Player winningPlayer = currentPlayer;
+                            switchPlayer();
+                            String opponentColor = playerColor.equals("White") ? "Black" : "White";
+                            
+                            // Check for checkmate or stalemate
+                            if (board.isCheckmate(opponentColor)) {
+                                System.out.println("\n*** CHECKMATE! ***");
+                                System.out.println(player1.getName() + " (" + opponentColor + ") has no legal moves and is in check!");
+                                System.out.println(winningPlayer.getName() + " wins!");
+                                board.displayBoard();
+                                board.displayMoveHistory();
+                                board.saveHistoryToFile(player1.getName(), player2.getName());
+                                gameRunning = false;
+                            } else if (board.isStalemate(opponentColor)) {
+                                System.out.println("\n*** STALEMATE! ***");
+                                System.out.println("Game is a draw. " + currentPlayer.getName() + " has no legal moves but is not in check.");
+                                board.displayBoard();
+                                board.displayMoveHistory();
+                                board.saveHistoryToFile(player1.getName(), player2.getName());
+                                gameRunning = false;
+                            } else if (result.isOpponentInCheck()) {
                                 System.out.println("\n*** CHECK! *** " + opponentColor + " king is under attack!");
                             }
-                            switchPlayer();
                         }
                     }
                 }
-
+                if (quitRequested) {
+                    break;
+                }
                 playAgain = promptRestart();
             }
         } finally {
