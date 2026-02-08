@@ -517,6 +517,107 @@ public class Board {
         return new ArrayList<>(moveHistory);
     }
 
+    public String toFEN(String sideToMove, int fullmoveNumber) {
+        StringBuilder fen = new StringBuilder();
+        for (int row = 7; row >= 0; row--) {
+            int empty = 0;
+            for (int col = 0; col < 8; col++) {
+                Piece piece = board[row][col];
+                if (piece == null) {
+                    empty++;
+                    continue;
+                }
+                if (empty > 0) {
+                    fen.append(empty);
+                    empty = 0;
+                }
+                fen.append(getFenPieceChar(piece));
+            }
+            if (empty > 0) {
+                fen.append(empty);
+            }
+            if (row > 0) {
+                fen.append('/');
+            }
+        }
+
+        String side = "w".equalsIgnoreCase(sideToMove) ? "w" : "b";
+        String castling = getCastlingRights();
+        if (castling.isEmpty()) {
+            castling = "-";
+        }
+        int fullmove = Math.max(1, fullmoveNumber);
+
+        fen.append(' ').append(side)
+           .append(' ').append(castling)
+           .append(" - 0 ")
+           .append(fullmove);
+
+        return fen.toString();
+    }
+
+    private String getCastlingRights() {
+        StringBuilder rights = new StringBuilder();
+
+        Piece whiteKing = board[0][4];
+        if (isPiece(whiteKing, "King", "White") && !whiteKing.hasMoved()) {
+            Piece rookH1 = board[0][7];
+            Piece rookA1 = board[0][0];
+            if (isPiece(rookH1, "Rook", "White") && !rookH1.hasMoved()) {
+                rights.append('K');
+            }
+            if (isPiece(rookA1, "Rook", "White") && !rookA1.hasMoved()) {
+                rights.append('Q');
+            }
+        }
+
+        Piece blackKing = board[7][4];
+        if (isPiece(blackKing, "King", "Black") && !blackKing.hasMoved()) {
+            Piece rookH8 = board[7][7];
+            Piece rookA8 = board[7][0];
+            if (isPiece(rookH8, "Rook", "Black") && !rookH8.hasMoved()) {
+                rights.append('k');
+            }
+            if (isPiece(rookA8, "Rook", "Black") && !rookA8.hasMoved()) {
+                rights.append('q');
+            }
+        }
+
+        return rights.toString();
+    }
+
+    private char getFenPieceChar(Piece piece) {
+        char symbol;
+        switch (piece.getType()) {
+            case "Pawn":
+                symbol = 'p';
+                break;
+            case "Knight":
+                symbol = 'n';
+                break;
+            case "Bishop":
+                symbol = 'b';
+                break;
+            case "Rook":
+                symbol = 'r';
+                break;
+            case "Queen":
+                symbol = 'q';
+                break;
+            case "King":
+                symbol = 'k';
+                break;
+            default:
+                symbol = '?';
+                break;
+        }
+        return piece.getColor().equals("White") ? Character.toUpperCase(symbol) : symbol;
+    }
+
+    private boolean isPiece(Piece piece, String type, String color) {
+        return piece != null && piece.getType().equals(type) && piece.getColor().equals(color);
+    }
+
     public Piece[][] getInternalBoard() {
         return board;
     }

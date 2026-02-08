@@ -1,5 +1,6 @@
 package com.bopersonal;
 
+import java.io.IOException;
 import java.net.Socket;
 import java.util.InputMismatchException;
 import java.util.Scanner;
@@ -39,15 +40,16 @@ public class ainchess {
         System.out.println("  1. Human vs Human");
         System.out.println("  2. Human vs AI");
         System.out.println("  3. Human vs Neural Network AI");
-        System.out.println("  4. Host Network Game");
-        System.out.println("  5. Join Network Game");
+        System.out.println("  4. Human vs Stockfish");
+        System.out.println("  5. Host Network Game");
+        System.out.println("  6. Join Network Game");
         int opponent = 0;
         while (true) {
             try {
                 opponent = scanner.nextInt();
                 break; // Exit loop if input is valid
             } catch (InputMismatchException e) {
-                System.out.println("Invalid input. Please enter 1-5.");
+                System.out.println("Invalid input. Please enter 1-6.");
                 scanner.next(); // Clear the invalid input
             }
         }
@@ -88,10 +90,25 @@ public class ainchess {
             NeuralNetworkAI nnAI = new NeuralNetworkAI("Black", difficulty);
             ChessGameNNAI game = new ChessGameNNAI(humanPlayer, aiPlayerObj, nnAI);
             game.startGame();
+        } else if (opponent == 4) {
+            System.out.println("You are playing against Stockfish.");
+            System.out.print("Enter your name: ");
+            scanner.nextLine(); // Consume the newline after the number
+            String playerName = scanner.nextLine();
+            Difficulty difficulty = promptDifficultyCLI(scanner);
+
+            Player humanPlayer = new Player(playerName, false);
+            Player stockfishPlayer = new Player("Stockfish", true);
+            try {
+                ChessGameStockfish game = new ChessGameStockfish(humanPlayer, stockfishPlayer, difficulty);
+                game.startGame();
+            } catch (IOException e) {
+                System.out.println("Stockfish error: " + e.getMessage());
+            }
         }
 
         // Network options
-        if (opponent == 4) {
+        if (opponent == 5) {
             // Host a network game
             try {
                 scanner.nextLine(); // consume newline
@@ -109,7 +126,7 @@ public class ainchess {
             } catch (Exception e) {
                 System.out.println("Network error: " + e.getMessage());
             }
-        } else if (opponent == 5) {
+        } else if (opponent == 6) {
             // Join a network game
             try {
                 scanner.nextLine(); // consume newline
@@ -130,7 +147,7 @@ public class ainchess {
         }
 
         // If selection wasn't 1-5, inform the user
-        if (opponent < 1 || opponent > 5) {
+        if (opponent < 1 || opponent > 6) {
             System.out.println("Invalid selection. Please restart the game.");
         }
 
@@ -143,6 +160,7 @@ public class ainchess {
                 "Human vs Human",
                 "Human vs AI",
                 "Human vs Neural Network AI",
+                "Human vs Stockfish",
                 "Host Network Game",
                 "Join Network Game"
             };
@@ -180,10 +198,13 @@ public class ainchess {
                 case 3: // Neural Network AI
                     launchGUIHumanVsNNAI();
                     break;
-                case 4: // Host Network
+                case 4: // Stockfish
+                    launchGUIHumanVsStockfish();
+                    break;
+                case 5: // Host Network
                     launchGUIHostNetwork();
                     break;
-                case 5: // Join Network
+                case 6: // Join Network
                     launchGUIJoinNetwork();
                     break;
             }
@@ -241,6 +262,27 @@ public class ainchess {
         NeuralNetworkAI nnAI = new NeuralNetworkAI("Black", difficulty);
         ChessGameGUIAI game = new ChessGameGUIAI(humanPlayer, aiPlayerObj, nnAI);
         game.startGame();
+    }
+
+    private static void launchGUIHumanVsStockfish() {
+        String playerName = JOptionPane.showInputDialog(null, "Enter your name:", "Player Name", JOptionPane.QUESTION_MESSAGE);
+        if (playerName == null || playerName.trim().isEmpty()) {
+            playerName = "Player";
+        }
+
+        Difficulty difficulty = promptDifficultyGUI();
+        if (difficulty == null) {
+            return;
+        }
+
+        try {
+            Player humanPlayer = new Player(playerName, false);
+            Player stockfishPlayer = new Player("Stockfish", true);
+            ChessGameGUIStockfish game = new ChessGameGUIStockfish(humanPlayer, stockfishPlayer, difficulty);
+            game.startGame();
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(null, "Stockfish error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private static Difficulty promptDifficultyCLI(Scanner scanner) {
