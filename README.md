@@ -1,4 +1,4 @@
-# Chess Application
+# JChess Application
 
 A comprehensive Java-based chess game featuring multiple game modes, AI opponents, Stockfish engine integration, and competitive timing controls.
 
