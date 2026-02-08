@@ -172,8 +172,9 @@ public class NetworkedChessGame {
                     MoveResult result = processMove(mv, remoteColor);
                     if (result != null && result.isSuccess()) {
                         System.out.println("Opponent moved: " + mv);
+                        session.getBoard().displayBoard();
+                        
                         if (result.isKingCaptured()) {
-                            session.getBoard().displayBoard();
                             System.out.println("\n*** CHECKMATE! ***");
                             System.out.println(remoteName + " (" + remoteColor + ") wins by capturing the king!");
                             running = false;
