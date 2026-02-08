@@ -227,6 +227,11 @@ Current Version: 1.1-SNAPSHOT
 - **Architecture**: MVC pattern with separate game logic and UI components
 - **Threading**: Timer updates run on background thread with SwingUtilities.invokeLater() synchronization
 
+### Headless Game Engine (GameSession)
+A `GameSession` class provides a unified, headless game engine that can be used by both CLI and GUI to ensure consistent move validation and rule enforcement. This class maintains the authoritative board state and validates all moves using the same rule set, preventing discrepancies between different UI implementations.
+
+**Current Status**: CLI and GUI network games currently use independent Board instances, which can lead to desynchronization. Future versions should refactor NetworkedChessGame and NetworkedChessGameGUI to use a shared GameSession instance for all move validation.
+
 ## File Structure
 
 ```
@@ -275,6 +280,7 @@ src/main/java/com/bopersonal/
 - Network games only support local area networks
 - Web-based play not currently supported
 - No graphical theme customization
+- **Network Game Architecture**: CLI and GUI network games currently maintain independent Board instances, which can theoretically lead to desynchronization if moves are processed out of order or if validation logic diverges. A future refactor should use a shared GameSession for all move validation (foundation class created but not yet integrated)
 
 ## Troubleshooting
 
