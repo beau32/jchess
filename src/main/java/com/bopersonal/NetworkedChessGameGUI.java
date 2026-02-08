@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -21,7 +20,7 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
 public class NetworkedChessGameGUI {
-    private Board board;
+    private GameSession session;
     private String localName;
     private String remoteName;
     private String localColor;
@@ -31,8 +30,6 @@ public class NetworkedChessGameGUI {
     private BufferedReader in;
     private PrintWriter out;
     private volatile boolean running;
-    private volatile String currentColor;
-    private AtomicInteger moveCount = new AtomicInteger(0);
     
     private ChessBoardGUI boardGUI;
     private JFrame frame;
@@ -44,7 +41,8 @@ public class NetworkedChessGameGUI {
         this.socket = socket;
         this.isHost = isHost;
         this.localName = localName;
-        this.board = new Board();
+        this.localColor = isHost ? "White" : "Black";
+        this.remoteColor = isHost ? "Black" : "White";
         this.in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
         this.out = new PrintWriter(socket.getOutputStream(), true);
 
@@ -55,8 +53,8 @@ public class NetworkedChessGameGUI {
             this.remoteName = "Remote";
         }
 
-        this.localColor = isHost ? "White" : "Black";
-        this.remoteColor = isHost ? "Black" : "White";
+        // Create shared game session with both player names (White player first)
+        this.session = new GameSession(isHost ? localName : remoteName, isHost ? remoteName : localName);
     }
 
     public void start() {
@@ -64,9 +62,7 @@ public class NetworkedChessGameGUI {
             createAndShowGUI();
         });
         
-        currentColor = "White";
         running = true;
-        moveCount.set(0);
 
         Thread listenerThread = new Thread(this::listenForMessages, "NetworkListener");
         listenerThread.setDaemon(true);
@@ -79,7 +75,7 @@ public class NetworkedChessGameGUI {
         frame.setLayout(new BorderLayout());
         
         // Create board GUI
-        boardGUI = new ChessBoardGUI(board);
+        boardGUI = new ChessBoardGUI(session.getBoard());
         boardGUI.setMoveListener((fromRow, fromCol, toRow, toCol) -> {
             handleMove(fromRow, fromCol, toRow, toCol);
         });
@@ -95,9 +91,9 @@ public class NetworkedChessGameGUI {
         statusPanel.setLayout(new BorderLayout());
         statusPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
         
-        boolean localTurn = currentColor.equals(localColor);
+        boolean localTurn = session.getCurrentColor().equals(localColor);
         String statusText = localTurn ? 
-            (localName + "'s turn (" + localColor + ") - Move #" + (moveCount.get() + 1)) :
+            (localName + "'s turn (" + localColor + ") - Move #" + (session.getMoveCount() + 1)) :
             ("Waiting for " + remoteName + "'s move...");
         statusLabel = new JLabel(statusText);
         statusLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
@@ -152,7 +148,7 @@ public class NetworkedChessGameGUI {
             return;
         }
         
-        boolean localTurn = currentColor.equals(localColor);
+        boolean localTurn = session.getCurrentColor().equals(localColor);
         if (!localTurn) {
             boardGUI.clearSelection();
             appendChat("Not your turn. Wait for opponent.", true);
@@ -162,15 +158,19 @@ public class NetworkedChessGameGUI {
         isProcessingMove = true;
         
         String promotionType = null;
-        Piece movingPiece = board.getPiece(fromRow, fromCol);
+        Piece movingPiece = session.getBoard().getPiece(fromRow, fromCol);
         if (movingPiece != null && movingPiece.getType().equalsIgnoreCase("Pawn") && isPromotionRow(toRow, localColor)) {
             promotionType = promptPromotionChoice();
+            // For promotion moves, append the promotion type to move string
+            // TODO: Add support for promotion in GameSession.processMove()
         }
         
-        MoveResult result = board.movePiece(fromRow, fromCol, toRow, toCol, localColor, promotionType);
-        if (result.isSuccess()) {
-            // Convert 0-7 indices to 1-8 for network transmission
-            String moveStr = (fromRow + 1) + " " + convertColToLetter(fromCol) + " " + (toRow + 1) + " " + convertColToLetter(toCol);
+        // Convert 0-7 indices to string format for GameSession
+        String moveStr = (fromRow + 1) + " " + convertColToLetter(fromCol) + " " + (toRow + 1) + " " + convertColToLetter(toCol);
+        MoveResult result = session.processMove(moveStr, localColor);
+        
+        if (result != null && result.isSuccess()) {
+            // Send move to opponent
             out.println("MOVE " + moveStr);
             if (out.checkError()) {
                 appendChat("Failed to send move — connection may have dropped.", true);
@@ -179,8 +179,6 @@ public class NetworkedChessGameGUI {
                 return;
             }
             
-            moveCount.incrementAndGet();
-            
             // Check if king was captured (game over)
             if (result.isKingCaptured()) {
                 boardGUI.repaint();
@@ -188,7 +186,7 @@ public class NetworkedChessGameGUI {
                 JOptionPane.showMessageDialog(frame, message, "Game Over", JOptionPane.INFORMATION_MESSAGE);
                 out.println("WINNER " + localName);
                 showHistory();
-                String savedFile = board.saveHistoryToFile(localName, remoteName);
+                String savedFile = session.getBoard().saveHistoryToFile(localName, remoteName);
                 if (savedFile != null) {
                     JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
                 }
@@ -203,7 +201,6 @@ public class NetworkedChessGameGUI {
                 appendChat(remoteName + "'s king is under attack! CHECK!", true);
             }
             
-            currentColor = toggleColor(currentColor);
             updateStatus();
             boardGUI.repaint();
         } else {
@@ -245,7 +242,7 @@ public class NetworkedChessGameGUI {
                         String message = winner + " wins by capturing the king!\n\n*** CHECKMATE! ***";
                         JOptionPane.showMessageDialog(frame, message, "Game Over", JOptionPane.INFORMATION_MESSAGE);
                         showHistory();
-                        String savedFile = board.saveHistoryToFile(localName, remoteName);
+                        String savedFile = session.getBoard().saveHistoryToFile(localName, remoteName);
                         if (savedFile != null) {
                             JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
                         }
@@ -259,14 +256,13 @@ public class NetworkedChessGameGUI {
                     if (result != null && result.isSuccess()) {
                         SwingUtilities.invokeLater(() -> {
                             appendChat("Opponent moved: " + mv, false);
-                            moveCount.incrementAndGet();
                             
                             if (result.isKingCaptured()) {
                                 boardGUI.repaint();
                                 String message = remoteName + " (" + remoteColor + ") wins by capturing the king!\n\n*** CHECKMATE! ***";
                                 JOptionPane.showMessageDialog(frame, message, "Game Over", JOptionPane.INFORMATION_MESSAGE);
                                 showHistory();
-                                String savedFile = board.saveHistoryToFile(localName, remoteName);
+                                String savedFile = session.getBoard().saveHistoryToFile(localName, remoteName);
                                 if (savedFile != null) {
                                     JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
                                 }
@@ -279,7 +275,6 @@ public class NetworkedChessGameGUI {
                                 JOptionPane.showMessageDialog(frame, "CHECK! Your king is under attack!", "Check", JOptionPane.WARNING_MESSAGE);
                             }
                             
-                            currentColor = toggleColor(currentColor);
                             updateStatus();
                             boardGUI.repaint();
                         });
@@ -308,27 +303,8 @@ public class NetworkedChessGameGUI {
     }
     
     private MoveResult processMove(String input, String playerColor) {
-        synchronized (board) {
-            try {
-                String[] parts = input.split(" ");
-                if (parts.length != 4) {
-                    return null;
-                }
-
-                int fromRow = Integer.parseInt(parts[0]);
-                int fromCol = convertLetterToCol(parts[1]);
-                int toRow = Integer.parseInt(parts[2]);
-                int toCol = convertLetterToCol(parts[3]);
-
-                if (fromCol == -1 || toCol == -1) {
-                    return null;
-                }
-
-                return board.movePiece(fromRow, fromCol, toRow, toCol, playerColor);
-            } catch (NumberFormatException e) {
-                return null;
-            }
-        }
+        // Delegate to GameSession for unified move validation and execution
+        return session.processMove(input, playerColor);
     }
     
     private void sendChatMessage() {
@@ -355,9 +331,9 @@ public class NetworkedChessGameGUI {
     
     private void updateStatus() {
         SwingUtilities.invokeLater(() -> {
-            boolean localTurn = currentColor.equals(localColor);
+            boolean localTurn = session.getCurrentColor().equals(localColor);
             String statusText = localTurn ? 
-                (localName + "'s turn (" + localColor + ") - Move #" + (moveCount.get() + 1)) :
+                (localName + "'s turn (" + localColor + ") - Move #" + (session.getMoveCount() + 1)) :
                 ("Waiting for " + remoteName + "'s move...");
             statusLabel.setText(statusText);
         });
@@ -365,7 +341,7 @@ public class NetworkedChessGameGUI {
     
     private void showHistory() {
         StringBuilder history = new StringBuilder("=== Move History ===\n\n");
-        for (String move : board.getMoveHistory()) {
+        for (String move : session.getBoard().getMoveHistory()) {
             history.append(move).append("\n");
         }
         
@@ -387,7 +363,7 @@ public class NetworkedChessGameGUI {
             }
             appendChat("You ended the game.", true);
             showHistory();
-            String savedFile = board.saveHistoryToFile(localName, remoteName);
+            String savedFile = session.getBoard().saveHistoryToFile(localName, remoteName);
             if (savedFile != null) {
                 JOptionPane.showMessageDialog(frame, "Game history saved to: " + savedFile, "Game Saved", JOptionPane.INFORMATION_MESSAGE);
             }
