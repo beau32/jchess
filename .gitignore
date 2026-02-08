@@ -3,6 +3,9 @@
 *.class
 *.jar
 
+# Large binary files
+src/main/resources/engines/stockfish.exe
+
 # IDEA / VSCode
 .idea/
 *.iml
